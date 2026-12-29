@@ -119,7 +119,6 @@ table.data td, table.data th { vertical-align: middle; }
 }
 
 /* tables: keep cells on one line and scroll instead of stacking letters */
-.table-wrap table.data { min-width: 780px; }
 table.data td { white-space: nowrap; }
 table.data td.cell-wrap { white-space: normal; min-width: 200px; }
 .chip, .badge, .pill { white-space: nowrap; }

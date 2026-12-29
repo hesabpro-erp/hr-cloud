@@ -366,15 +366,14 @@ export function recruitmentPage({ user, jobs, applicants, stages, flash }) {
       <div class="card-head"><h3>آخر المتقدمين</h3></div>
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>الاسم</th><th>الوظيفة</th><th>المرحلة</th><th>الدرجة</th></tr></thead>
+          <thead><tr><th>الاسم</th><th>الوظيفة</th><th>المرحلة</th></tr></thead>
           <tbody>
             ${applicants
               .map(
                 (a) => `<tr>
                   <td class="cell-strong">${esc(a.name)}</td>
                   <td>${esc(a.job_title)}</td>
-                  <td><span class="badge badge-soft">${esc(a.stage)}</span></td>
-                  <td><span class="score">${num(a.score)}</span></td>
+                  <td><span class="badge badge-soft">${esc(a.stage)} · ${num(a.score)}</span></td>
                 </tr>`
               )
               .join('')}
