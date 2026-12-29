@@ -156,12 +156,14 @@ export function seed() {
   const LEAVE_KINDS = ['سنوية', 'مرضية', 'طارئة', 'بدون أجر'];
   const REASONS = ['سفر عائلي', 'إجازة سنوية', 'ظرف صحي', 'مناسبة عائلية', 'مراجعة طبية', 'إجازة متبقية من العام الماضي'];
   for (let i = 0; i < 34; i += 1) {
-    const from = dayStart(between(-40, 12));
+    const status = i < PENDING_LEAVE ? 'معلق' : pick(['موافق', 'موافق', 'مرفوض']);
+    // a request still waiting for approval starts around now, not two months ago
+    const from = dayStart(status === 'معلق' ? between(-2, 12) : between(-40, 12));
     const days = between(1, 5);
     const to = new Date(from);
     to.setDate(to.getDate() + days - 1);
-    const status = i < PENDING_LEAVE ? 'معلق' : pick(['موافق', 'موافق', 'مرفوض']);
-    leaveStmt.run(between(1, TOTAL), pick(LEAVE_KINDS), iso(from), iso(to), days, status, pick(REASONS), iso(dayStart(-between(1, 30))));
+    const askedAt = status === 'معلق' ? -between(0, 3) : -between(1, 30);
+    leaveStmt.run(between(1, TOTAL), pick(LEAVE_KINDS), iso(from), iso(to), days, status, pick(REASONS), iso(dayStart(askedAt)));
   }
 
   // the demo employee on leave today (هبة حسن, employee 3)
