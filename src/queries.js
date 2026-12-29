@@ -98,14 +98,23 @@ export function landingPhone() {
   const board = ['محمد طارق', 'هبة حسن', 'كريم علي', 'سارة محمود'];
   const from = isoOf(localDay(0));
   const to = isoOf(localDay(1));
-  const rows = all(
+  // three who checked in today and one who has not, so the register looks like a
+  // working morning rather than a wall of empty rows
+  const present = all(
     `SELECT e.id, e.name, e.title FROM employees e
      WHERE e.name NOT IN (?,?,?,?)
-     ORDER BY EXISTS (SELECT 1 FROM attendance a WHERE a.employee_id = e.id AND a.checked_in_at >= ? AND a.checked_in_at < ?) DESC,
-              e.id DESC
-     LIMIT 4`,
+       AND EXISTS (SELECT 1 FROM attendance a WHERE a.employee_id = e.id AND a.checked_in_at >= ? AND a.checked_in_at < ?)
+     ORDER BY e.id DESC LIMIT 3`,
     ...board, from, to
   );
+  const absent = all(
+    `SELECT e.id, e.name, e.title FROM employees e
+     WHERE e.name NOT IN (?,?,?,?)
+       AND NOT EXISTS (SELECT 1 FROM attendance a WHERE a.employee_id = e.id AND a.checked_in_at >= ? AND a.checked_in_at < ?)
+     ORDER BY e.id DESC LIMIT 1`,
+    ...board, from, to
+  );
+  const rows = [...present, ...absent];
   return rows.map((emp) => {
     const att = one('SELECT * FROM attendance WHERE employee_id = ? AND checked_in_at >= ? AND checked_in_at < ? ORDER BY checked_in_at DESC LIMIT 1', emp.id, from, to);
     const onLeave = one("SELECT * FROM leave_requests WHERE employee_id = ? AND status = 'موافق' AND from_date <= ? AND to_date >= ? LIMIT 1", emp.id, from, from);
