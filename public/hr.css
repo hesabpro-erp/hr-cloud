@@ -212,3 +212,30 @@ html[dir="ltr"] body { direction: ltr; }
   }
   table.data td:empty { display: none; }
 }
+
+/* narrow cards: let cells wrap instead of clipping */
+.grid-2 table.data td, .grid-3 table.data td, .split-2-1 table.data td { white-space: normal; overflow-wrap: anywhere; }
+.cell-wrap { white-space: normal; overflow-wrap: anywhere; }
+.form-grid input, .form-grid select { width: 100%; }
+.form-grid .field { min-width: 0; }
+
+.form-grid select { width: 100% !important; }
+select { text-align: right; padding-inline-end: 24px; padding-inline-start: 10px; }
+table.data td.cell-wrap { white-space: normal; overflow-wrap: anywhere; }
+table.data td:last-child, table.data th:last-child { width: 76px; }
+table.data { width: 100%; }
+/* users list: fits the narrow card at any width */
+.user-list { display: flex; flex-direction: column; }
+.user-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid #eef2f7; }
+.user-row:last-child { border-bottom: 0; }
+.u-main { flex: 1 1 auto; min-width: 0; }
+.u-name { font-weight: 700; color: #0b2540; font-size: 14.5px; }
+.u-meta { color: #64748b; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-self { color: #94a3b8; font-size: 12.5px; white-space: nowrap; }
+/* dashboard cards: row lists instead of wide tables so nothing clips */
+.mini-list { display: flex; flex-direction: column; }
+.mini-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eef2f7; }
+.mini-row:last-child { border-bottom: 0; }
+.m-main { flex: 1 1 auto; min-width: 0; }
+.mini-date { color: #64748b; font-size: 12.5px; white-space: nowrap; }
+.mini-row .badge, .mini-row .chip, .mini-row .pill { flex: 0 0 auto; }

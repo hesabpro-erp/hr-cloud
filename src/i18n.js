@@ -100,7 +100,7 @@ const EN = {
   'الدور': 'Role', 'المدير': 'Admin', 'موظف': 'Employee', 'حفظ': 'Save',
   'القاهرة الجديدة — التجمع الخامس — مبنى A2': 'New Cairo — Fifth Settlement — Building A2',
   'ملخص سريع': 'Quick summary', 'أرقام حقيقية من قاعدة البيانات': 'Real numbers, straight from the database',
-  'فريقك وحضوره ومرتباته': 'Your team, attendance and payroll', 'في نظام واحد': 'In one system',
+  'فريقك وحضوره ومرتباته': 'Your team, attendance and payroll', 'في نظام واحد': 'in one system',
   'نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.':
     'A fast, simple system on desktop and mobile, in Arabic and English.',
   'جرّب دلوقتي': 'Open the system', 'شاهد العرض': 'See it in action', 'ابدأ': 'Start',

@@ -214,7 +214,12 @@ const server = http.createServer(async (req, res) => {
         const hireDate = String(body.get('hire_date') || '').slice(0, 10);
         const salary = Number(body.get('salary') || 0);
         if (!name || !email || !title || !departmentId || !hireDate || !salary) {
-          redirect(res, `/app/employees?msg=${encodeURIComponent('املأ الحقول المطلوبة: الاسم، البريد، المسمى، الإدارة، تاريخ التعيين، الراتب')}`);
+          const keep = new URLSearchParams({
+            err: 'املأ الحقول المطلوبة: الاسم، البريد، المسمى، الإدارة، تاريخ التعيين، الراتب',
+            name, email, phone: String(body.get('phone') || '').trim(),
+            title, salary: String(body.get('salary') || ''), manager: String(body.get('manager') || '').trim(),
+          });
+          redirect(res, `/app/employees?${keep.toString()}`);
           return;
         }
         const newId = q.createEmployee({
@@ -276,6 +281,15 @@ const server = http.createServer(async (req, res) => {
           departments: q.departments(),
           departmentId,
           flash: msg,
+          error: url.searchParams.get('err') || '',
+          prefill: {
+            name: url.searchParams.get('name') || '',
+            email: url.searchParams.get('email') || '',
+            phone: url.searchParams.get('phone') || '',
+            title: url.searchParams.get('title') || '',
+            salary: url.searchParams.get('salary') || '',
+            manager: url.searchParams.get('manager') || '',
+          },
         }));
         return;
       }
