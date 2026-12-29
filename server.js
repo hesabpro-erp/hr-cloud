@@ -9,7 +9,7 @@ import * as q from './src/queries.js';
 import { landingPage } from './src/views/landing.js';
 import { loginPage } from './src/views/login.js';
 import { doc } from './src/views/layout.js';
-import { LANGS, langOf, translateHtml, missingKeys } from './src/i18n.js';
+import { LANGS, langOf, translateHtml, labelCells, missingKeys } from './src/i18n.js';
 import * as admin from './src/views/admin.js';
 import { employeeApp } from './src/views/mobile.js';
 
@@ -66,7 +66,7 @@ function redirect(res, location, headers = {}) {
 }
 
 function sendHtml(res, html, status = 200) {
-  let body = html;
+  let body = labelCells(html);
   if (res.lang === 'en') {
     body = translateHtml(body).replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">');
   }

@@ -102,7 +102,7 @@ export function employeesList(limit = 60, departmentId = 0, status = '') {
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
   return all(
     `SELECT e.*, d.name AS department FROM employees e JOIN departments d ON d.id = e.department_id
-     ${clause} ORDER BY e.id LIMIT ?`,
+     ${clause} ORDER BY e.id DESC LIMIT ?`,
     ...params,
     limit
   );

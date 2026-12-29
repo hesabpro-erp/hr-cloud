@@ -178,7 +178,21 @@ const MORE = {
   'المنتج': 'Product', 'الشركة': 'Company', 'مسجّل': 'logged', 'تطبيق': 'App',
   'قسيمة المرتب': 'Payslip', 'أخصائي تسويق رقمي': 'Digital Marketing Specialist',
   'تطبيق الموظف · HR Cloud': 'Employee app · HR Cloud',
+  'الراتب الأساسي': 'Basic salary', 'الأساسي والبدلات': 'Basic pay and allowances',
+  'الخصومات والتأمينات': 'Deductions and insurance', 'إضافة موظف جديد': 'Add employee',
+  'إضافة مستخدم': 'Add user', 'إضافة المستخدم': 'Add user', 'إضافة الموظف': 'Add employee',
+  'اسم المدير': 'Manager name', 'تاريخ التعيين': 'Hire date', 'حذف': 'Delete',
+  'حسابك': 'Your account', 'دخول': 'Sign in', 'دخول النظام': 'Open the system',
+  'كلمة المرور': 'Password', 'مثال: منى عادل': 'e.g. Mona Adel', 'مدير': 'Admin',
+  'نموذج': 'Form', 'قسيمة لكل موظف': 'A payslip for every employee',
+  'كل موظف له راتب أساسي وبدلات ثابتة، والقيمة تتغير مع التعيين أو الترقية.':
+    'Every employee has a basic salary and fixed allowances, updated on hire or promotion.',
+  'الغياب والتأخير والتأمينات تتخصم تلقائيًا قبل ما القسيمة تطلع.':
+    'Absence, lateness and insurance are deducted automatically before the payslip is issued.',
+  'قسيمة شهرية جاهزة للطباعة، والموظف يشوفها من تطبيقه على الموبايل.':
+    'A monthly payslip ready to print, and every employee sees theirs in the app.',
 };
+
 
 const PATTERNS = [
   [/\/شهر/g, '/month'],
@@ -207,6 +221,19 @@ export function translateText(text) {
     if (!out.includes(k)) continue;
     out = out.replace(re, (m, pre) => pre + DICT[k]);
   }
+  out = out.replace(/[\u0600-\u06FF]+/g, (word) => {
+    if (!HAS_AR.test(word) || DICT[word]) return word;
+    if (word.startsWith('و')) {
+      const rest = word.slice(1);
+      if (DICT[rest]) return 'and ' + DICT[rest];
+    }
+    if (word.startsWith('ال')) {
+      const rest = word.slice(2);
+      if (DICT[rest]) return DICT[rest];
+    }
+    return word;
+  });
+
   // "6 طلبات إجازة" style leftovers: number followed by an Arabic count noun.
   out = out.replace(/([\d,]+)\s+([\u0600-\u06FF]+)/g, (m, n, word) => {
     const en = COUNT_NOUNS[word] || DICT[word];
@@ -218,10 +245,35 @@ export function translateText(text) {
 
 export function translateHtml(html) {
   let out = html.replace(/>([^<]+)</g, (m, inner) => `>${translateText(inner)}<`);
-  out = out.replace(/(placeholder|title|aria-label|alt|data-label)="([^"]*)"/g, (m, attr, val) =>
+  out = out.replace(/(placeholder|title|aria-label|alt|data-label|data-l)="([^"]*)"/g, (m, attr, val) =>
     HAS_AR.test(val) ? `${attr}="${translateText(val)}"` : m
   );
   return out;
+}
+
+
+// Copy each table header into data-l on its cells so the phone layout can show
+// every value as a labelled row instead of a sideways-scrolling table.
+export function labelCells(html) {
+  return html.replace(/<table class="data">([\s\S]*?)<\/table>/g, (whole, inner) => {
+    const heads = [...inner.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) =>
+      m[1].replace(/<[^>]+>/g, '').trim()
+    );
+    if (!heads.length) return whole;
+    let row = 0;
+    const body = inner.replace(/<tr>([\s\S]*?)<\/tr>/g, (tr) => {
+      if (tr.includes('<th')) return tr;
+      row += 1;
+      let col = -1;
+      return tr.replace(/<td([^>]*)>/g, (m, attrs) => {
+        col += 1;
+        const label = heads[col] || '';
+        if (!label || /data-l=/.test(attrs)) return m;
+        return `<td${attrs} data-l="${label.replace(/"/g, '&quot;')}">`;
+      });
+    });
+    return `<table class="data">${body}</table>`;
+  });
 }
 
 export function missingKeys() {
