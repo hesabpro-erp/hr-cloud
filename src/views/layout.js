@@ -9,6 +9,11 @@ export function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
+export function logo({ tone = 'dark', size = 26 } = {}) {
+  const ink = tone === 'light' ? '#fff' : '#0b2540';
+  return `<span class="logo"><svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#16a34a"/><path d="M11 9.6v12.8M21 9.6v12.8M11 16h10" stroke="#fff" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg><b style="color:${ink}">HR Cloud</b></span>`;
+}
+
 export function doc({ title, description = '', body, bodyClass = '', head = '' }) {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -58,11 +63,10 @@ export function publicNav({ active = '' } = {}) {
     ['/#employees', 'الموظفين'],
     ['/#attendance', 'الحضور'],
     ['/#payroll', 'المرتبات'],
-    ['/#pricing', 'الأسعار'],
   ];
   return `<header class="nav">
   <div class="nav-inner">
-    <a class="brand" href="/">HR Cloud</a>
+    <a class="brand" href="/">${logo({ size: 26 })}</a>
     <nav class="nav-links">
       ${links
         .map(([href, label]) => `<a href="${href}"${active === label ? ' class="nav-on"' : ''}>${label}</a>`)
@@ -75,8 +79,8 @@ export function publicNav({ active = '' } = {}) {
       </nav>
     </details>
     <div class="nav-actions">
-      <span class="lang-pill">${I.globe}<span>عربي | EN</span></span>
-      <a class="btn" href="/login">ابدأ مجانًا</a>
+      <span class="lang-pill">${I.globe}<a href="/lang/ar" class="lang-opt">عربي</a><span class="lang-sep">|</span><a href="/lang/en" class="lang-opt">EN</a></span>
+      <a class="btn" href="/login">دخول</a>
     </div>
   </div>
 </header>`;
@@ -94,8 +98,7 @@ export function publicFooter() {
       <h4>المنتج</h4>
       <a href="#attendance">الحضور</a>
       <a href="#payroll">المرتبات</a>
-      <a href="#pricing">الأسعار</a>
-    </div>
+          </div>
     <div>
       <h4>الشركة</h4>
       <a href="/login">تسجيل الدخول</a>
@@ -134,7 +137,7 @@ export function adminShell({ user, active, title, subtitle = '', body, actions =
     description: subtitle,
     body: `<div class="shell">
   <aside class="sidebar">
-    <div class="side-brand">HR Cloud</div>
+    <div class="side-brand">${logo({ size: 26, tone: 'light' })}</div>
     <nav class="side-nav">
         ${nav}
     </nav>

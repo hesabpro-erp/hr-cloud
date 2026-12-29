@@ -1,11 +1,11 @@
-import { doc, esc, I } from './layout.js';
+import { doc, esc, I, logo } from './layout.js';
 import { num, money } from '../format.js';
 
 export function loginPage({ kpis, error = '', next = '' }) {
   const body = `<div class="auth-wrap">
   <div class="auth-side">
     <div>
-      <div class="brand" style="color:#fff;font-size:24px">HR Cloud</div>
+      <div class="brand">${logo({ size: 30, tone: 'light' })}</div>
       <h2 style="font-size:30px;line-height:1.5;margin:26px 0 12px">فريقك وحضوره ومرتباته في نظام واحد</h2>
       <p style="color:#b6e3c6;line-height:2;margin:0 0 26px">موظفين، حضور، إجازات، مرتبات وتقييم — كله في مكان واحد.</p>
       <div class="stat-line" style="border-color:#15803d;color:#fff"><b>${num(kpis.employees)}</b><span style="color:#cdebd8">موظف على النظام</span></div>

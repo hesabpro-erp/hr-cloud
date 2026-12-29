@@ -320,3 +320,43 @@ export function requestLeave(employeeId, kind, days, reason) {
 export function decideLeave(id, status) {
   run('UPDATE leave_requests SET status = ? WHERE id = ?', status, id);
 }
+
+// --- CRUD: employees -------------------------------------------------------
+export function createEmployee({ name, email, phone, departmentId, title, hireDate, salary, manager, workMode }) {
+  const n = one('SELECT count(*) AS n FROM employees').n + 1;
+  const code = `HR-${String(1000 + n).slice(-4)}`;
+  run(
+    `INSERT INTO employees (name, code, email, phone, department_id, title, hire_date, status, salary, manager, work_mode)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'نشط', ?, ?, ?)`,
+    name, code, email, phone, departmentId, title, hireDate, salary, manager, workMode
+  );
+  return one('SELECT id FROM employees ORDER BY id DESC LIMIT 1').id;
+}
+
+export function deleteEmployee(id) {
+  run('DELETE FROM payslips WHERE employee_id = ?', id);
+  run('DELETE FROM attendance WHERE employee_id = ?', id);
+  run('DELETE FROM leave_requests WHERE employee_id = ?', id);
+  run('DELETE FROM performance WHERE employee_id = ?', id);
+  run('DELETE FROM employees WHERE id = ?', id);
+}
+
+// --- CRUD: system users ----------------------------------------------------
+export function createUser({ name, email, passwordHash, role, jobTitle }) {
+  run(
+    'INSERT INTO users (name, email, password_hash, role, job_title) VALUES (?, ?, ?, ?, ?)',
+    name, email, passwordHash, role, jobTitle
+  );
+}
+
+export function deleteUser(id) {
+  run('DELETE FROM users WHERE id = ?', id);
+}
+
+export function adminCount() {
+  return one("SELECT count(*) AS n FROM users WHERE role = 'admin'").n;
+}
+
+export function userById(id) {
+  return one('SELECT * FROM users WHERE id = ?', id);
+}

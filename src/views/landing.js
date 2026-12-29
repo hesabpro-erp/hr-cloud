@@ -50,7 +50,7 @@ export function landingPage({ kpis, series, board, plans, departments }) {
         <h1>فريقك وحضوره ومرتباته<br />في نظام واحد</h1>
         <p>نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.</p>
         <div class="hero-actions">
-          <a class="btn" href="/login">جرّب دلوقتي</a>
+          <a class="btn" href="/login">دخول النظام</a>
           <a class="btn btn-ghost" href="#attendance">شاهد العرض</a>
         </div>
       </div>
@@ -137,22 +137,12 @@ export function landingPage({ kpis, series, board, plans, departments }) {
 
   <section class="section" id="payroll">
     <div class="section-head"><h2>مرتبات بتتحسب مرة واحدة</h2><p>الأساسي والبدلات والخصومات، وقسيمة لكل موظف، وإجمالي الشهر في تقرير واحد.</p></div>
-    <div class="plans">
-      ${plans
-        .map(
-          (p, i) => `<div class="plan${i === 1 ? ' featured' : ''}"><h3>${esc(p.name)}</h3><div class="price">${money(p.price)}<span>/شهر</span></div><p>${esc(p.note)}</p><a class="btn${i === 1 ? '' : ' btn-ghost'}" href="/login">ابدأ</a></div>`
-        )
-        .join('\n      ')}
+    <div class="feature-grid">
+      <div class="feature"><div class="ico">${I.wallet}</div><h3>الأساسي والبدلات</h3><p>كل موظف له راتب أساسي وبدلات ثابتة، والقيمة تتغير مع التعيين أو الترقية.</p></div>
+      <div class="feature"><div class="ico">${I.chart}</div><h3>الخصومات والتأمينات</h3><p>الغياب والتأخير والتأمينات تتخصم تلقائيًا قبل ما القسيمة تطلع.</p></div>
+      <div class="feature"><div class="ico">${I.receipt}</div><h3>قسيمة لكل موظف</h3><p>قسيمة شهرية جاهزة للطباعة، والموظف يشوفها من تطبيقه على الموبايل.</p></div>
     </div>
-  </section>
-
-  <section class="section" id="pricing" style="background:#fff">
-    <div class="section-head"><h2>أسعار واضحة لكل حجم شركة</h2><p>كل الأسعار بالجنيه المصري، وشاملة الدعم على الواتساب.</p></div>
-    <div class="plans">
-      <div class="plan"><h3>حتى 50 موظف</h3><div class="price">1,200 ج<span>/شهر</span></div><p>حضور، إجازات، وقسائم مرتب.</p><a class="btn btn-ghost" href="/login">ابدأ</a></div>
-      <div class="plan"><h3>حتى 250 موظف</h3><div class="price">3,500 ج<span>/شهر</span></div><p>كل حاجة، مع تقييم أداء وتوظيف.</p><a class="btn btn-ghost" href="/login">ابدأ</a></div>
-      <div class="plan"><h3>أكثر من 250</h3><div class="price">كلّمنا<span></span></div><p>عرض مخصص وربط مع نظام الرواتب الحالي.</p><a class="btn btn-ghost" href="/login">كلّمنا</a></div>
-    </div>
+    <div style="text-align:center;margin-top:26px"><a class="btn" href="/login">دخول النظام</a></div>
   </section>
 </main>
 ${publicFooter()}`;

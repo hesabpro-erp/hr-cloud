@@ -4,11 +4,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { one, all, run, isSeeded } from './src/db.js';
 import { seed } from './src/seed.js';
-import { verifyPassword, signSession, readSession } from './src/auth.js';
+import { verifyPassword, signSession, readSession, hashPassword } from './src/auth.js';
 import * as q from './src/queries.js';
 import { landingPage } from './src/views/landing.js';
 import { loginPage } from './src/views/login.js';
 import { doc } from './src/views/layout.js';
+import { LANGS, langOf, translateHtml, missingKeys } from './src/i18n.js';
 import * as admin from './src/views/admin.js';
 import { employeeApp } from './src/views/mobile.js';
 
@@ -65,8 +66,12 @@ function redirect(res, location, headers = {}) {
 }
 
 function sendHtml(res, html, status = 200) {
-  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
-  res.end(html);
+  let body = html;
+  if (res.lang === 'en') {
+    body = translateHtml(body).replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">');
+  }
+  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(body);
 }
 
 function serveStatic(req, res, pathname) {
@@ -95,10 +100,28 @@ const server = http.createServer(async (req, res) => {
   const msg = url.searchParams.get('msg') || '';
   const err = url.searchParams.get('err') || '';
 
+  if (pathname === '/api/i18n-missing') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(missingKeys()));
+    return;
+  }
+
   if (pathname === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, employees: one('SELECT count(*) AS n FROM employees').n }));
     return;
+  }
+
+  res.lang = langOf(req);
+
+  if (pathname.startsWith('/lang/')) {
+    const code = pathname.slice(6);
+    if (LANGS.includes(code)) {
+      let back = '/';
+      try { if (req.headers.referer) back = new URL(req.headers.referer).pathname + new URL(req.headers.referer).search; } catch {}
+      redirect(res, back, { 'Set-Cookie': `lang=${code}; Path=/; Max-Age=31536000; SameSite=Lax` });
+      return;
+    }
   }
 
   if (serveStatic(req, res, pathname)) return;
@@ -172,6 +195,76 @@ const server = http.createServer(async (req, res) => {
           departments: q.departments(),
           flash: msg,
         }));
+        return;
+      }
+
+      if (pathname === '/app/employees' && req.method === 'POST') {
+        const body = await readBody(req);
+        const action = String(body.get('action') || 'create');
+        if (action === 'delete') {
+          const id = Number(body.get('id') || 0);
+          if (id) q.deleteEmployee(id);
+          redirect(res, `/app/employees?msg=${encodeURIComponent('تم حذف الموظف')}`);
+          return;
+        }
+        const name = String(body.get('name') || '').trim();
+        const email = String(body.get('email') || '').trim();
+        const title = String(body.get('title') || '').trim();
+        const departmentId = Number(body.get('department_id') || 0);
+        const hireDate = String(body.get('hire_date') || '').slice(0, 10);
+        const salary = Number(body.get('salary') || 0);
+        if (!name || !email || !title || !departmentId || !hireDate || !salary) {
+          redirect(res, `/app/employees?msg=${encodeURIComponent('املأ الحقول المطلوبة: الاسم، البريد، المسمى، الإدارة، تاريخ التعيين، الراتب')}`);
+          return;
+        }
+        const newId = q.createEmployee({
+          name,
+          email,
+          phone: String(body.get('phone') || '').trim() || '—',
+          departmentId,
+          title,
+          hireDate,
+          salary,
+          manager: String(body.get('manager') || '').trim() || '—',
+          workMode: String(body.get('work_mode') || 'من المكتب'),
+        });
+        redirect(res, `/app/employees?msg=${encodeURIComponent('تمت إضافة ' + name)}&new=${newId}`);
+        return;
+      }
+
+      if (pathname === '/app/admin/users' && req.method === 'POST') {
+        const body = await readBody(req);
+        const action = String(body.get('action') || 'create');
+        const id = Number(body.get('id') || 0);
+        if (action === 'delete') {
+          if (id === user.id) {
+            redirect(res, `/app/admin?msg=${encodeURIComponent('لا يمكن حذف الحساب الذي تسجل به الدخول')}`);
+            return;
+          }
+          const target = q.userById(id);
+          if (target && target.role === 'admin' && q.adminCount() <= 1) {
+            redirect(res, `/app/admin?msg=${encodeURIComponent('لا يمكن حذف آخر مدير في النظام')}`);
+            return;
+          }
+          if (target) q.deleteUser(id);
+          redirect(res, `/app/admin?msg=${encodeURIComponent('تم حذف المستخدم')}`);
+          return;
+        }
+        const name = String(body.get('name') || '').trim();
+        const email = String(body.get('email') || '').trim().toLowerCase();
+        const password = String(body.get('password') || '');
+        const role = String(body.get('role') || 'staff') === 'admin' ? 'admin' : 'staff';
+        const jobTitle = String(body.get('job_title') || '').trim() || (role === 'admin' ? 'مدير الموارد البشرية' : 'موظف');
+        if (!name || !email || password.length < 8) {
+          redirect(res, `/app/admin?msg=${encodeURIComponent('املأ الاسم والبريد وكلمة مرور من 8 أحرف على الأقل')}`);
+          return;
+        }
+        if (one('SELECT id FROM users WHERE email = ?', email)) {
+          redirect(res, `/app/admin?msg=${encodeURIComponent('البريد مستخدم بالفعل')}`);
+          return;
+        }
+        q.createUser({ name, email, passwordHash: hashPassword(password), role, jobTitle });
+        redirect(res, `/app/admin?msg=${encodeURIComponent('تمت إضافة ' + name)}`);
         return;
       }
 

@@ -116,11 +116,33 @@ export function employeesPage({ user, employees, departments, departmentId = 0, 
       .map((d) => `<a class="chip${departmentId === d.id ? ' on' : ''}" href="/app/employees?department=${d.id}">${esc(d.name)} · ${num(d.headcount)}</a>`)
       .join('')}
   </div>
+  <details class="card add-card">
+    <summary class="card-head"><h3>إضافة موظف جديد</h3><span class="chip">نموذج</span></summary>
+    <form method="post" action="/app/employees" class="form-grid">
+      <input type="hidden" name="action" value="create" />
+      <div class="field"><label>الاسم</label><input name="name" required placeholder="مثال: منى عادل" /></div>
+      <div class="field"><label>البريد</label><input name="email" type="email" dir="ltr" required placeholder="mona@company.com" /></div>
+      <div class="field"><label>التليفون</label><input name="phone" dir="ltr" placeholder="01000000000" /></div>
+      <div class="field"><label>المسمى</label><input name="title" required placeholder="محاسب" /></div>
+      <div class="field"><label>الإدارة</label>
+        <select name="department_id" required>
+          ${departments.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>تاريخ التعيين</label><input name="hire_date" type="date" dir="ltr" required value="${new Date().toISOString().slice(0, 10)}" /></div>
+      <div class="field"><label>الراتب الأساسي</label><input name="salary" type="number" min="3000" step="500" dir="ltr" required value="18000" /></div>
+      <div class="field"><label>المدير المباشر</label><input name="manager" placeholder="اسم المدير" /></div>
+      <div class="field"><label>نوع العمل</label>
+        <select name="work_mode"><option>من المكتب</option><option>عن بعد</option></select>
+      </div>
+      <div class="field" style="align-self:end"><button class="btn" type="submit">إضافة الموظف</button></div>
+    </form>
+  </details>
   <div class="card">
     <div class="card-head"><h3>دليل الموظفين</h3><span class="chip">${num(employees.length)} في الصفحة</span></div>
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>الاسم</th><th>الكود</th><th>المسمى</th><th>الإدارة</th><th>المدير المباشر</th><th>التعيين</th><th>نوع العمل</th><th>الحالة</th></tr></thead>
+        <thead><tr><th>الاسم</th><th>الكود</th><th>المسمى</th><th>الإدارة</th><th>المدير المباشر</th><th>التعيين</th><th>نوع العمل</th><th>الحالة</th><th></th></tr></thead>
         <tbody>
           ${employees
             .map(
@@ -133,6 +155,13 @@ export function employeesPage({ user, employees, departments, departmentId = 0, 
                 <td class="cell-muted">${esc(arDate(e.hire_date))}</td>
                 <td><span class="badge badge-soft">${esc(e.work_mode)}</span></td>
                 <td>${e.status === 'نشط' ? '<span class="badge badge-ok">نشط</span>' : '<span class="badge badge-red">موقوف</span>'}</td>
+                <td>
+                  <form method="post" action="/app/employees" class="inline-form" onsubmit="return confirm('حذف الموظف نهائياً؟ سيتم حذف حضوره وإجازاته وقسائمه.');">
+                    <input type="hidden" name="action" value="delete" />
+                    <input type="hidden" name="id" value="${e.id}" />
+                    <button class="btn btn-sm btn-ghost" type="submit">حذف</button>
+                  </form>
+                </td>
               </tr>`
             )
             .join('')}
@@ -467,16 +496,29 @@ export function adminPage({ user, settings, kpis, users, flash }) {
         <div class="card-head"><h3>مستخدمو النظام</h3></div>
         <div class="table-wrap">
           <table class="data">
-            <thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th></tr></thead>
+            <thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th></th></tr></thead>
             <tbody>
               ${users
                 .map(
-                  (u) => `<tr><td class="cell-strong">${esc(u.name)}</td><td dir="ltr" class="cell-muted">${esc(u.email)}</td><td><span class="badge badge-soft">${esc(u.job_title)}</span></td></tr>`
+                  (u) => `<tr><td class="cell-strong">${esc(u.name)}</td><td dir="ltr" class="cell-muted">${esc(u.email)}</td><td><span class="badge badge-soft">${esc(u.job_title)}</span></td>
+                <td>${u.id === user.id ? '<span class="cell-muted">حسابك</span>' : `<form method="post" action="/app/admin/users" class="inline-form" onsubmit="return confirm('حذف هذا المستخدم؟');"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${u.id}" /><button class="btn btn-sm btn-ghost" type="submit">حذف</button></form>`}</td></tr>`
                 )
                 .join('')}
             </tbody>
           </table>
         </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h3>إضافة مستخدم</h3></div>
+        <form method="post" action="/app/admin/users" class="form-grid">
+          <input type="hidden" name="action" value="create" />
+          <div class="field"><label>الاسم</label><input name="name" required /></div>
+          <div class="field"><label>البريد</label><input name="email" type="email" dir="ltr" required /></div>
+          <div class="field"><label>كلمة المرور</label><input name="password" type="password" minlength="8" required /></div>
+          <div class="field"><label>الدور</label><select name="role"><option value="admin">مدير</option><option value="staff">موظف</option></select></div>
+          <div class="field"><label>المسمى</label><input name="job_title" value="مدير الموارد البشرية" required /></div>
+          <div class="field" style="align-self:end"><button class="btn" type="submit">إضافة المستخدم</button></div>
+        </form>
       </div>
       <div class="card" style="margin-top:16px">
         <div class="card-head"><h3>ملخص سريع</h3></div>

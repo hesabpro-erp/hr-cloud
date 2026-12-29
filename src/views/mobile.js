@@ -1,4 +1,4 @@
-import { doc, esc, I } from './layout.js';
+import { doc, esc, I, logo } from './layout.js';
 import { money, num, arShortDate, arMonth } from '../format.js';
 
 function clock(d) {
@@ -24,7 +24,7 @@ function shell({ title, subtitle, body, user, active = 'home', flash = '' }) {
   <div class="device">
     <div class="device-screen">
       <header class="m-head">
-        <div class="t">HR Cloud</div>
+        <div class="t">${logo({ size: 22, tone: 'light' })}</div>
         <div class="s">${esc(subtitle)}</div>
       </header>
       <div class="m-body">${body}</div>
