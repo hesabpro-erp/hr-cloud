@@ -120,6 +120,22 @@ function linker(base, params, lang) {
   };
 }
 
+
+// A form posts the stored code, never the label it shows. An option without a
+// value attribute sends its text, so an English page would have written "Remote"
+// into a column whose other rows hold «عن بعد» and split the column in two.
+const WORK_MODES = ['من المكتب', 'عن بعد'];
+const LEAVE_KINDS = ['سنوية', 'مرضية', 'طارئة'];
+const WORK_MODE_ALIASES = { 'On-site': 'من المكتب', Remote: 'عن بعد' };
+const LEAVE_KIND_ALIASES = { Annual: 'سنوية', Sick: 'مرضية', Emergency: 'طارئة' };
+
+function storedCode(value, codes, aliases, fallback) {
+  const raw = String(value || '').trim();
+  if (codes.includes(raw)) return raw;
+  if (aliases[raw]) return aliases[raw];
+  return fallback;
+}
+
 function homeFor(user) {
   if (!user) return '/login';
   if (user.role === 'staff') return '/m/employee';
@@ -267,7 +283,7 @@ const server = http.createServer(async (req, res) => {
           hireDate,
           salary,
           manager: String(body.get('manager') || '').trim() || '—',
-          workMode: String(body.get('work_mode') || 'من المكتب'),
+          workMode: storedCode(body.get('work_mode'), WORK_MODES, WORK_MODE_ALIASES, WORK_MODES[0]),
         });
         redirect(res, `/app/employees?msg=${encodeURIComponent(flashMsg(res.lang, 'added', name))}&new=${newId}`);
         return;
@@ -502,7 +518,7 @@ const server = http.createServer(async (req, res) => {
         if (!employee) return redirect(res, '/m/employee?err=' + encodeURIComponent('مفيش ملف موظف مرتبط بالحساب'));
         const body = await readBody(req);
         const days = Math.max(1, Math.min(14, Number(body.get('days') || 1)));
-        q.requestLeave(employee.id, String(body.get('kind') || 'سنوية'), days, String(body.get('reason') || 'ظرف خاص'));
+        q.requestLeave(employee.id, storedCode(body.get('kind'), LEAVE_KINDS, LEAVE_KIND_ALIASES, LEAVE_KINDS[0]), days, String(body.get('reason') || 'ظرف خاص'));
         redirect(res, `/m/employee?msg=${encodeURIComponent(flashMsg(res.lang, 'leaveSent'))}`);
         return;
       }

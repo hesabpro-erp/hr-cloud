@@ -44,7 +44,11 @@ export function employeeApp({ user, employee, today, balance, payslip, requests,
     body = `${note}
       <form class="m-form" method="post" action="/m/employee/leave">
         <div><label>نوع الإجازة</label>
-          <select name="kind"><option>سنوية</option><option>مرضية</option><option>طارئة</option></select>
+          <select name="kind">
+            <option value="سنوية">سنوية</option>
+            <option value="مرضية">مرضية</option>
+            <option value="طارئة">طارئة</option>
+          </select>
         </div>
         <div><label>عدد الأيام</label><input name="days" type="number" min="1" max="14" value="1" required /></div>
         <div><label>السبب</label><input name="reason" required placeholder="ظرف عائلي" /></div>

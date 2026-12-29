@@ -128,7 +128,10 @@ export function employeesPage({ user, rows, departments, departmentId = 0, term 
       <div class="field"><label>الراتب الأساسي</label><input name="salary" type="number" min="3000" step="500" dir="ltr" required value="${v('salary', '18000')}" /></div>
       <div class="field"><label>المدير المباشر</label><input name="manager" placeholder="اسم المدير" value="${v('manager')}" /></div>
       <div class="field"><label>نوع العمل</label>
-        <select name="work_mode"><option>من المكتب</option><option>عن بعد</option></select>
+        <select name="work_mode">
+          <option value="من المكتب">من المكتب</option>
+          <option value="عن بعد">عن بعد</option>
+        </select>
       </div>
       <div class="field" style="align-self:end"><button class="btn" type="submit">إضافة الموظف</button></div>
     </form>
