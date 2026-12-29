@@ -99,6 +99,9 @@ const EN = {
   'التليفون': 'Phone', 'العنوان': 'Address', 'الفرع': 'Branch', 'مواعيد العمل': 'Working hours',
   'الدور': 'Role', 'المدير': 'Admin', 'موظف': 'Employee', 'حفظ': 'Save',
   'القاهرة الجديدة — التجمع الخامس — مبنى A2': 'New Cairo — Fifth Settlement — Building A2',
+  'المقر الرئيسي — القاهرة الجديدة': 'Head office — New Cairo',
+  '9:00 ص — 5:00 م، الأحد للخميس': '9:00 AM — 5:00 PM, Sunday to Thursday',
+  'محلل موارد بشرية': 'HR Analyst',
   'ملخص سريع': 'Quick summary', 'أرقام حقيقية من قاعدة البيانات': 'Real numbers, straight from the database',
   'فريقك وحضوره ومرتباته': 'Your team, attendance and payroll', 'في نظام واحد': 'in one system',
   'نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.':
@@ -245,7 +248,7 @@ export function translateText(text) {
 
 export function translateHtml(html) {
   let out = html.replace(/>([^<]+)</g, (m, inner) => `>${translateText(inner)}<`);
-  out = out.replace(/(placeholder|title|aria-label|alt|data-label|data-l)="([^"]*)"/g, (m, attr, val) =>
+  out = out.replace(/(placeholder|title|aria-label|alt|data-label|data-l|value)="([^"]*)"/g, (m, attr, val) =>
     HAS_AR.test(val) ? `${attr}="${translateText(val)}"` : m
   );
   return out;
