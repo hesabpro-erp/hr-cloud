@@ -1,5 +1,5 @@
 import { doc, esc, publicNav, publicFooter, I } from './layout.js';
-import { money, num, arShortDate, plural } from '../format.js';
+import { money, num, arShortDate, plural, clockTime } from '../format.js';
 
 const PHOTO_BY_NAME = {
   'محمد طارق': 'desk',
@@ -10,14 +10,7 @@ const PHOTO_BY_NAME = {
 
 const PHOTO_FALLBACK = ['desk', 'headset', 'remote-man', 'leave', 'meeting', 'workshop'];
 
-function clock(d) {
-  const date = new Date(d);
-  const h = date.getHours();
-  const m = String(date.getMinutes()).padStart(2, '0');
-  const suffix = h >= 12 ? 'م' : 'ص';
-  const hh = h > 12 ? h - 12 : h === 0 ? 12 : h;
-  return `${hh}:${m} ${suffix}`;
-}
+const clock = (d) => clockTime(d);
 
 function heroBars(series) {
   const max = Math.max(...series.map((s) => s.count), 1);
@@ -27,7 +20,8 @@ function heroBars(series) {
       ${series
         .map((s) => {
           const tip = `${arShortDate(s.date)} · ${num(s.count)} حضور`;
-          return `<span class="bar" style="height:${Math.max(8, Math.round((s.count / max) * 100))}%" title="${esc(tip)}" data-tip="${esc(tip)}"></span>`;
+          const h = s.count === 0 ? 0 : Math.max(8, Math.round((s.count / max) * 100));
+          return `<span class="bar${h ? '' : ' zero'}" style="height:${h}%" title="${esc(tip)}" data-tip="${esc(tip)}"></span>`;
         })
         .join('\n      ')}
     </div>

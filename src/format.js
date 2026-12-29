@@ -101,3 +101,15 @@ export function flashMsg(lang, key, a = '') {
   };
   return table[key] ? table[key]() : '';
 }
+
+// Times are stored as UTC instants; show them on the company's clock so the same
+// row reads the same on any server, and in 24-hour form so no AM/PM can lie.
+export function clockTime(input) {
+  if (!input) return '';
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(input));
+}

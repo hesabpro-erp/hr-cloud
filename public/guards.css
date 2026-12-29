@@ -112,3 +112,20 @@ th.money,
   overflow-wrap: normal;
   word-break: keep-all;
 }
+
+/* a table that sits inside a card sizes to the card, so its last column is not
+   pushed behind a horizontal scrollbar */
+.card table.data,
+.grid-2 table.data,
+.grid-3 table.data,
+.split-2-1 table.data {
+  min-width: 0;
+}
+
+/* a zero bar is nothing, not a stub that reads as a broken bar */
+.chart .bar.zero,
+.mini-bars .bar.zero {
+  min-height: 0;
+  background: none;
+  box-shadow: none;
+}

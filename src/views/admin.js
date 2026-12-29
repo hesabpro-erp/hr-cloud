@@ -27,8 +27,9 @@ function bars(series, { key = 'count', fmt = (v) => num(v), label = 'حضور', 
       .map((s) => {
         const d = dateOf(s);
         const tip = `${esc(arShortDate(d))} · ${esc(fmt(s[key]))}`;
+        const h = s[key] === 0 ? 0 : Math.max(4, Math.round((s[key] / max) * 100));
         return `<div class="col" title="${tip}" data-tip="${tip}">
-          <div class="bar" style="height:${Math.max(4, Math.round((s[key] / max) * 100))}%"></div>
+          <div class="bar${h ? '' : ' zero'}" style="height:${h}%"></div>
         </div>`;
       })
       .join('')}
@@ -176,7 +177,7 @@ export function attendancePage({ user, rows, hours, kpis, flash }) {
     <div class="chart hours">
       ${hours
         .map(
-          (h) => `<div class="col" title="${num(h.hour)}:00 · ${num(h.n)} حضور" data-tip="${num(h.hour)}:00 · ${num(h.n)} حضور"><div class="bar" style="height:${Math.max(3, Math.round((h.n / maxHour) * 100))}%"></div></div>`
+          (h) => { const hh = h.n === 0 ? 0 : Math.max(3, Math.round((h.n / maxHour) * 100)); return `<div class="col" title="${num(h.hour)}:00 · ${num(h.n)} حضور" data-tip="${num(h.hour)}:00 · ${num(h.n)} حضور"><div class="bar${hh ? '' : ' zero'}" style="height:${hh}%"></div></div>`; }
         )
         .join('')}
     </div>
@@ -267,7 +268,7 @@ export function payrollPage({ user, runs, totals, month, flash }) {
   <div class="kpi-grid">
     ${kpi('صافي المرتبات', money(totals.net), `شهر ${esc(arMonth(month))}`, 'green')}
     ${kpi('إجمالي الأساسي', money(totals.basic), `${num(totals.n)} قسيمة`)}
-    ${kpi('البدلات والخصومات', `${money(totals.allowances)} / ${money(totals.deductions)}`, 'لكل الشهر')}
+    ${kpi('البدلات', money(totals.allowances), `الخصومات ${money(totals.deductions)}`)}
   </div>
   <div class="card" style="margin-top:16px">
     <div class="card-head"><h3>دورات المرتبات</h3><a class="btn btn-sm btn-ghost" href="/app/payslips">قسائم المرتب</a></div>

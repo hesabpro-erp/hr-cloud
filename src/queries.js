@@ -99,8 +99,12 @@ export function landingPhone() {
   const from = isoOf(localDay(0));
   const to = isoOf(localDay(1));
   const rows = all(
-    `SELECT e.id, e.name, e.title FROM employees e WHERE e.name NOT IN (?,?,?,?) ORDER BY e.id DESC LIMIT 4`,
-    ...board
+    `SELECT e.id, e.name, e.title FROM employees e
+     WHERE e.name NOT IN (?,?,?,?)
+     ORDER BY EXISTS (SELECT 1 FROM attendance a WHERE a.employee_id = e.id AND a.checked_in_at >= ? AND a.checked_in_at < ?) DESC,
+              e.id DESC
+     LIMIT 4`,
+    ...board, from, to
   );
   return rows.map((emp) => {
     const att = one('SELECT * FROM attendance WHERE employee_id = ? AND checked_in_at >= ? AND checked_in_at < ? ORDER BY checked_in_at DESC LIMIT 1', emp.id, from, to);
