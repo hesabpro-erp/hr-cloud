@@ -905,7 +905,12 @@ th.money {
 }
 
 .demo-btn b {
+  display: block;
   font-size: 14px;
+}
+
+.demo-btn small {
+  display: block;
 }
 
 .demo-btn small {
@@ -1192,8 +1197,9 @@ th.money {
   transition: opacity 0.15s ease;
 }
 
-.chart .col:nth-child(even) .bar {
-  background: var(--green);
+/* one colour, one legend: alternating colours would claim a second series */
+.chart .bar {
+  background: linear-gradient(to top, #15803d, #4ade80);
 }
 
 .chart .col:hover .bar {
@@ -1728,4 +1734,19 @@ table.data tbody tr:hover {
   .device-screen {
     border-radius: 0;
   }
+}
+
+
+/* department tables inside a card: tighter cells so every column, money included,
+   is visible without a horizontal scrollbar */
+.card table.data th,
+.card table.data td {
+  padding: 8px 6px;
+  font-size: 12.5px;
+}
+
+.card table.data td:first-child,
+.card table.data th:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
