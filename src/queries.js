@@ -74,8 +74,7 @@ export function todayBoard(limit = 4) {
   );
 }
 
-export function landingBoard() {
-  const names = ['محمد طارق', 'هبة حسن', 'كريم علي', 'سارة محمود'];
+function boardFor(names) {
   const from = isoOf(localDay(0));
   const to = isoOf(localDay(1));
   return names.map((name) => {
@@ -86,6 +85,29 @@ export function landingBoard() {
     const status = att ? att.status : onLeave ? 'إجازة' : 'لم يسجّل';
     return { ...emp, status, checked_in_at: att ? att.checked_in_at : null };
   }).filter(Boolean);
+}
+
+// the four faces on the photo cards
+export function landingBoard() {
+  return boardFor(['محمد طارق', 'هبة حسن', 'كريم علي', 'سارة محمود']);
+}
+
+// a different four for the phone in the hero, so the page is not saying the same
+// four names twice
+export function landingPhone() {
+  const board = ['محمد طارق', 'هبة حسن', 'كريم علي', 'سارة محمود'];
+  const from = isoOf(localDay(0));
+  const to = isoOf(localDay(1));
+  const rows = all(
+    `SELECT e.id, e.name, e.title FROM employees e WHERE e.name NOT IN (?,?,?,?) ORDER BY e.id DESC LIMIT 4`,
+    ...board
+  );
+  return rows.map((emp) => {
+    const att = one('SELECT * FROM attendance WHERE employee_id = ? AND checked_in_at >= ? AND checked_in_at < ? ORDER BY checked_in_at DESC LIMIT 1', emp.id, from, to);
+    const onLeave = one("SELECT * FROM leave_requests WHERE employee_id = ? AND status = 'موافق' AND from_date <= ? AND to_date >= ? LIMIT 1", emp.id, from, from);
+    const status = att ? att.status : onLeave ? 'إجازة' : 'لم يسجّل';
+    return { ...emp, status, checked_in_at: att ? att.checked_in_at : null };
+  });
 }
 
 export function employeesList(limit = 60, departmentId = 0, status = '') {

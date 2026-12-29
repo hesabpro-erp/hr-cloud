@@ -14,19 +14,29 @@ function clock(d) {
   return `${hh}:${m} ${suffix}`;
 }
 
-function bars(series, key = 'count', fmt = (v) => num(v)) {
+// A chart carries three labels - first, middle and last from its own series,
+// formatted by the same helper the tooltip uses - plus a legend naming the series.
+// No caption per bar: that turns a chart into a table.
+function bars(series, { key = 'count', fmt = (v) => num(v), label = 'حضور', dateOf = (s) => s.date || s.from } = {}) {
+  if (!series.length) return '';
   const max = Math.max(...series.map((s) => s[key]), 1);
+  const mid = Math.floor((series.length - 1) / 2);
+  const axis = [series[0], series[mid], series[series.length - 1]];
   return `<div class="chart">
     ${series
       .map((s) => {
-        const d = s.date || s.from;
-        return `<div class="col" title="${esc(arShortDate(d))} · ${esc(fmt(s[key]))}">
+        const d = dateOf(s);
+        const tip = `${esc(arShortDate(d))} · ${esc(fmt(s[key]))}`;
+        return `<div class="col" title="${tip}" data-tip="${tip}">
           <div class="bar" style="height:${Math.max(4, Math.round((s[key] / max) * 100))}%"></div>
-          <div class="cap">${esc(String(new Date(d).getDate()))}</div>
         </div>`;
       })
       .join('')}
-  </div>`;
+  </div>
+  <div class="chart-axis">
+    ${axis.map((s) => `<span>${esc(arShortDate(dateOf(s)))}</span>`).join('')}
+  </div>
+  <div class="chart-legend"><span class="sw"></span>${esc(label)}</div>`;
 }
 
 function statusBadge(status) {
@@ -166,10 +176,17 @@ export function attendancePage({ user, rows, hours, kpis, flash }) {
     <div class="chart hours">
       ${hours
         .map(
-          (h) => `<div class="col" title="${num(h.hour)}:00 · ${num(h.n)}"><div class="bar" style="height:${Math.max(3, Math.round((h.n / maxHour) * 100))}%"></div><div class="cap">${num(h.hour)}</div></div>`
+          (h) => `<div class="col" title="${num(h.hour)}:00 · ${num(h.n)} حضور" data-tip="${num(h.hour)}:00 · ${num(h.n)} حضور"><div class="bar" style="height:${Math.max(3, Math.round((h.n / maxHour) * 100))}%"></div></div>`
         )
         .join('')}
     </div>
+    <div class="chart-axis">
+      ${[hours[0], hours[Math.floor((hours.length - 1) / 2)], hours[hours.length - 1]]
+        .filter(Boolean)
+        .map((h) => `<span>${num(h.hour)}:00</span>`)
+        .join('')}
+    </div>
+    <div class="chart-legend"><span class="sw"></span>تسجيل دخول</div>
   </div>
   <div class="card" style="margin-top:16px">
     <div class="card-head"><h3>سجل حضور اليوم</h3><span class="chip">${num(rows.length)} تسجيل</span></div>
@@ -453,7 +470,7 @@ export function reportsPage({ user, kpis, series, departments, runs, stages, fla
         .join('')}
     </div>
   </div>`;
-  return adminShell({ user, active: '/app/reports', title: 'التقارير', subtitle: 'أرقام حقيقية من قاعدة البيانات', body });
+  return adminShell({ user, active: '/app/reports', title: 'التقارير', subtitle: 'أداء الشركة خلال الفترة', body });
 }
 
 export function adminPage({ user, settings, kpis, users, flash }) {

@@ -68,7 +68,6 @@ body {
   font-family: 'Tajawal', 'Noto Kufi Arabic', system-ui, -apple-system, 'Segoe UI', 'Noto Color Emoji', sans-serif;
   background: var(--bg);
   color: var(--ink);
-  direction: rtl;
   -webkit-font-smoothing: antialiased;
   font-size: 15px;
   line-height: 1.6;
@@ -209,6 +208,8 @@ textarea {
 
 .lang-pill {
   display: inline-flex;
+  flex: 0 0 auto;
+  min-width: max-content;
   align-items: center;
   gap: 6px;
   border: 1px solid var(--line);
@@ -237,7 +238,18 @@ textarea {
   z-index: 5;
 }
 
-.hero-phone .phone-mock {
+.hero-phone .phone-row span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-row .q {
+  white-space: nowrap;
+  font-size: 11.5px;
+}
+
+.phone-mock {
   margin: 0;
 }
 
@@ -245,6 +257,8 @@ textarea {
   max-width: 1180px;
   margin: 0 auto;
   padding: 46px 24px 0;
+  /* room for the phone mock so it never lands on the chart card */
+  padding-inline-end: 300px;
   display: grid;
   grid-template-columns: 1.05fr 1fr;
   gap: 40px;
@@ -312,6 +326,15 @@ textarea {
   margin-top: 2px;
 }
 
+.money,
+td.money,
+th.money {
+  /* guards.css allows breaks inside words; money must never take one */
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+
 .mini-bars {
   display: flex;
   align-items: flex-end;
@@ -325,6 +348,118 @@ textarea {
   flex: 1;
   border-radius: 7px 7px 3px 3px;
   background: linear-gradient(to top, #0f4c3a, #22c55e);
+}
+
+.chart-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.chart-legend .sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(to top, #16a34a, #4ade80);
+}
+
+.chart .col {
+  position: relative;
+}
+
+.chart .col::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0b1226;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 4px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+  z-index: 4;
+}
+
+.chart .col:hover::after {
+  opacity: 1;
+}
+
+.mini-bars-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 0 2px;
+  font-size: 11.5px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.mini-bars-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.mini-bars-legend .sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(to top, #0b6b33, #34d27b);
+}
+
+.mini-bars .bar {
+  position: relative;
+  cursor: default;
+}
+
+.mini-bars .bar:hover {
+  filter: brightness(1.12);
+}
+
+.mini-bars .bar::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0b1226;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 4px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+  z-index: 4;
+}
+
+.mini-bars .bar:hover::after {
+  opacity: 1;
 }
 
 .phone-mock {
@@ -386,7 +521,7 @@ textarea {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 22px;
-  padding-inline-end: 268px;
+  padding-inline-end: 300px;
 }
 
 .product-card {

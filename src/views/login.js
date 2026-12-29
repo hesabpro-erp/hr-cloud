@@ -25,10 +25,26 @@ export function loginPage({ kpis, error = '', next = '' }) {
         <button class="btn btn-block" type="submit">دخول</button>
       </form>
       <div class="demo-accounts">
-        <div class="cell-muted" style="font-size:13px;margin-bottom:8px">حسابات تجريبية للعرض</div>
-        <a class="demo-btn" href="/login/demo/admin">${I.user}<span>مدير الموارد البشرية</span></a>
-        <a class="demo-btn" href="/login/demo/staff">${I.badge}<span>موظف</span></a>
+        <div class="cell-muted" style="font-size:13px;margin-bottom:8px">حسابات تجريبية — اضغط لملء البيانات</div>
+        <a class="demo-btn" href="/login/demo/admin" data-email="admin@hrcloud.app" data-pass="admin1234">
+          ${I.user}
+          <span><b>مدير الموارد البشرية</b><small>admin@hrcloud.app · admin1234</small><small>كل النظام: موظفين، مرتبات، إعدادات</small></span>
+        </a>
+        <a class="demo-btn" href="/login/demo/staff" data-email="employee@hrcloud.app" data-pass="employee1234">
+          ${I.badge}
+          <span><b>موظف</b><small>employee@hrcloud.app · employee1234</small><small>تطبيق الموظف: حضور، إجازات، قسائم المرتب</small></span>
+        </a>
       </div>
+      <script>
+        document.querySelectorAll('.demo-btn[data-email]').forEach(function (b) {
+          b.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            document.querySelector('input[name=email]').value = b.dataset.email;
+            document.querySelector('input[name=password]').value = b.dataset.pass;
+            document.querySelector('button[type=submit]').focus();
+          });
+        });
+      </script>
       <p style="margin:18px 0 0;font-size:13px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:10px"><a href="/" style="color:#16a34a">العودة للرئيسية</a><span class="lang-pill"><a href="/lang/ar" class="lang-opt">عربي</a><span class="lang-sep">|</span><a href="/lang/en" class="lang-opt">EN</a></span></p>
     </div>
   </div>

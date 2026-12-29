@@ -29,7 +29,32 @@ const TERMS = {
   'ادخل ببيانات حسابك في HR Cloud': 'Sign in with your HR Cloud account',
   'حسابات تجريبية للعرض': 'Demo accounts for display',
   'العودة للرئيسية': 'Back to home',
-  'موظف على النظام': 'employees on the system', 'حاضر النهاردة': 'present today',
+  'موظف على النظام': 'employees on the system',
+
+  // landing chart and login demo block
+  'حضور يومي': 'Daily attendance',
+  'تسجيل دخول': 'Check-ins',
+  'حاضرة': 'Present',
+  'لسه في الشغل': 'Still working',
+  'ظرف عائلي': 'Family circumstance',
+  'ظرف خاص': 'Personal circumstance',
+  'مفيش ملف موظف مرتبط بالحساب': 'No employee record is linked to this account',
+  'لا توجد طلبات': 'No requests yet',
+  'لا توجد قسيمة بعد': 'No payslip yet',
+  'حضرت': 'Checked in',
+  'البريد الإلكتروني أو كلمة المرور غير صحيحة': 'Wrong email or password',
+  'املأ الحقول المطلوبة: الاسم، البريد، المسمى، الإدارة، تاريخ التعيين، الراتب': 'Fill in the required fields: name, email, title, department, hire date, salary',
+  'حدث خطأ': 'Something went wrong',
+  'خطأ': 'Error',
+  'دخول إلى نظام HR Cloud': 'Sign in to HR Cloud',
+  'حذف الموظف نهائياً؟ سيتم حذف حضوره وإجازاته وقسائمه.': 'Delete this employee? Their attendance, leave and payslips go with them.',
+  'حذف هذا المستخدم؟': 'Delete this user?',
+  'إدارة': 'departments',
+  'قسيمة': 'payslips',
+  'لم يسجّل': 'Not checked in',
+  'حسابات تجريبية — اضغط لملء البيانات': 'Demo accounts — click to fill in the details',
+  'كل النظام: موظفين، مرتبات، إعدادات': 'Full system: employees, payroll, settings',
+  'تطبيق الموظف: حضور، إجازات، قسائم المرتب': 'Employee app: attendance, leave, payslips', 'حاضر النهاردة': 'present today',
   'صافي مرتبات الشهر': 'net payroll this month', 'حاضر اليوم': 'present today',
   'طلبات إجازة': 'leave requests', 'موظف': 'Employee', 'حضور': 'Attendance',
   'الصفحة غير موجودة': 'Page not found', 'غير موجود': 'Not found', 'الصفحة': 'Page', 'موجودة': 'found',
@@ -115,7 +140,8 @@ const EN = {
   'المقر الرئيسي — القاهرة الجديدة': 'Head office — New Cairo',
   '9:00 ص — 5:00 م، الأحد للخميس': '9:00 AM — 5:00 PM, Sunday to Thursday',
   'محلل موارد بشرية': 'HR Analyst',
-  'ملخص سريع': 'Quick summary', 'أرقام حقيقية من قاعدة البيانات': 'Real numbers, straight from the database',
+  'ملخص سريع': 'Quick summary',
+  'أداء الشركة خلال الفترة': 'Company performance for the period',
   'فريقك وحضوره ومرتباته': 'Your team, attendance and payroll', 'في نظام واحد': 'in one system',
   'نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.':
     'A fast, simple system on desktop and mobile, in Arabic and English.',
@@ -307,3 +333,10 @@ export function langOf(req) {
 }
 
 export const dirOf = (lang) => (lang === 'en' ? 'ltr' : 'rtl');
+
+// Mark cells whose whole content is a money figure, so the stylesheet can keep
+// them on one line wherever they land.
+export function moneyCells(html) {
+  return html.replace(/<td(?![^>]*class=)([^>]*)>\s*([\d,.\u00A0]+\s*(?:ج|EGP|%))\s*<\/td>/g,
+    (m, attrs, value) => `<td${attrs} class="money">${value}</td>`);
+}

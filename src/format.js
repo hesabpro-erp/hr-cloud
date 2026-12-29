@@ -10,12 +10,13 @@ const nf2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFr
 
 export function money(value, currency = 'ج') {
   const n = Number(value || 0);
-  return `${nf.format(n)} ${currency}`;
+  // non-breaking space: the figure and its currency never split across lines
+  return `${nf.format(n)} ${currency}`;
 }
 
 export function money2(value, currency = 'ج') {
   const n = Number(value || 0);
-  return `${nf2.format(n)} ${currency}`;
+  return `${nf2.format(n)} ${currency}`;
 }
 
 export function num(value) {
@@ -72,3 +73,31 @@ export function daysAgo(n) {
 }
 
 export { MONTHS, DAYS };
+
+// the label for a count: one word for one, another for everything else
+export function plural(n, one, many) {
+  return Number(n) === 1 ? one : many;
+}
+
+// Success messages are written once per language, so a value lands in the right
+// place in the sentence instead of being pushed through the dictionary.
+export function flashMsg(lang, key, a = '') {
+  const en = lang === 'en';
+  const table = {
+    employeeDeleted: () => (en ? 'Employee deleted' : 'تم حذف الموظف'),
+    added: () => (en ? `Added ${a}` : `تمت إضافة ${a}`),
+    selfDelete: () =>
+      en ? 'You cannot delete the account you are signed in with' : 'لا يمكن حذف الحساب الذي تسجل به الدخول',
+    lastAdmin: () => (en ? 'The last admin cannot be deleted' : 'لا يمكن حذف آخر مدير في النظام'),
+    userDeleted: () => (en ? 'User deleted' : 'تم حذف المستخدم'),
+    userNeeds: () =>
+      en ? 'Fill in the name, the email and a password of at least 8 characters' : 'املأ الاسم والبريد وكلمة مرور من 8 أحرف على الأقل',
+    emailTaken: () => (en ? 'That email is already in use' : 'البريد مستخدم بالفعل'),
+    leaveApproved: () => (en ? 'Request approved' : 'تمت الموافقة على الطلب'),
+    leaveRejected: () => (en ? 'Request rejected' : 'تم رفض الطلب'),
+    settingsSaved: () => (en ? 'Settings saved' : 'تم حفظ الإعدادات'),
+    checkedIn: () => (en ? 'Your attendance is recorded for today' : 'تم تسجيل حضورك النهاردة'),
+    leaveSent: () => (en ? 'Leave request sent to your manager' : 'تم إرسال طلب الإجازة للمدير'),
+  };
+  return table[key] ? table[key]() : '';
+}

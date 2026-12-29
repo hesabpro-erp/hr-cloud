@@ -1,5 +1,5 @@
 import { doc, esc, publicNav, publicFooter, I } from './layout.js';
-import { money, num, arShortDate } from '../format.js';
+import { money, num, arShortDate, plural } from '../format.js';
 
 const PHOTO_BY_NAME = {
   'محمد طارق': 'desk',
@@ -21,14 +21,26 @@ function clock(d) {
 
 function heroBars(series) {
   const max = Math.max(...series.map((s) => s.count), 1);
+  const mid = Math.floor((series.length - 1) / 2);
+  const axis = [series[0], series[mid], series[series.length - 1]].filter(Boolean);
   return `<div class="mini-bars">
       ${series
-        .map((s) => `<span style="height:${Math.max(8, Math.round((s.count / max) * 100))}%" title="${esc(arShortDate(s.date))} · ${num(s.count)} حضور"></span>`)
+        .map((s) => {
+          const tip = `${arShortDate(s.date)} · ${num(s.count)} حضور`;
+          return `<span class="bar" style="height:${Math.max(8, Math.round((s.count / max) * 100))}%" title="${esc(tip)}" data-tip="${esc(tip)}"></span>`;
+        })
         .join('\n      ')}
-    </div>`;
+    </div>
+    <div class="mini-bars-axis">
+      ${axis.map((s) => `<span>${esc(arShortDate(s.date))}</span>`).join('\n      ')}
+    </div>
+    <div class="mini-bars-legend"><span class="sw"></span>حضور يومي</div>`;
 }
 
-export function landingPage({ kpis, series, board, plans, departments }) {
+export function landingPage({ kpis, series, board, phone = [], departments }) {
+  // the phone shows a different set of people than the four photo cards, so the
+  // page does not say the same thing twice
+  const phoneBoard = phone.length ? phone : board;
   const cards = board.map((b, i) => ({
     name: b.name,
     status: b.status,
@@ -56,7 +68,7 @@ export function landingPage({ kpis, series, board, plans, departments }) {
       </div>
       <div class="hero-card">
         <div class="mini-grid">
-          <div class="mini-kpi"><div class="v">${num(kpis.employees)}</div><div class="l">موظف</div></div>
+          <div class="mini-kpi"><div class="v">${num(kpis.employees)}</div><div class="l">${plural(kpis.employees, 'موظف', 'موظفين')}</div></div>
           <div class="mini-kpi"><div class="v">${num(kpis.presentToday)}</div><div class="l">حاضر اليوم</div></div>
           <div class="mini-kpi"><div class="v">${num(kpis.pendingLeave)}</div><div class="l">طلبات إجازة</div></div>
         </div>
@@ -68,10 +80,10 @@ export function landingPage({ kpis, series, board, plans, departments }) {
         <div class="phone-screen">
           <div class="phone-head">سجل حضوري</div>
           <div class="phone-rows">
-            ${cards
-              .slice()
-              .reverse()
-              .map((c) => `<div class="phone-row"><span>${esc(c.name)}</span><span class="q">${esc(c.status)}</span></div>`)
+            ${phoneBoard
+              .map(
+                (p) => `<div class="phone-row"><span>${esc(p.name)}</span><span class="q">${esc(p.status)}</span></div>`
+              )
               .join('\n            ')}
           </div>
         </div>

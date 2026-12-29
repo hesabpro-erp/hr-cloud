@@ -9,9 +9,10 @@ import * as q from './src/queries.js';
 import { landingPage } from './src/views/landing.js';
 import { loginPage } from './src/views/login.js';
 import { doc } from './src/views/layout.js';
-import { LANGS, langOf, translateHtml, labelCells, missingKeys } from './src/i18n.js';
+import { LANGS, langOf, translateHtml, labelCells, moneyCells, missingKeys } from './src/i18n.js';
 import * as admin from './src/views/admin.js';
 import { employeeApp } from './src/views/mobile.js';
+import { flashMsg } from './src/format.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -66,7 +67,7 @@ function redirect(res, location, headers = {}) {
 }
 
 function sendHtml(res, html, status = 200) {
-  let body = labelCells(html);
+  let body = moneyCells(labelCells(html));
   if (res.lang === 'en') {
     body = translateHtml(body).replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">');
   }
@@ -134,12 +135,8 @@ const server = http.createServer(async (req, res) => {
         kpis: q.kpis(),
         series: q.attendanceSeries(14),
         board: q.landingBoard(),
+        phone: q.landingPhone(),
         departments: q.departments(),
-        plans: [
-          { name: 'فردي', price: 450, note: 'موظف واحد، حضور وإجازات.' },
-          { name: 'شركة صغيرة', price: 1200, note: 'حتى 50 موظف، مع قسائم المرتب.' },
-          { name: 'شركة', price: 3500, note: 'حتى 250 موظف، تقييم وتوظيف.' },
-        ],
       }));
       return;
     }
@@ -204,7 +201,7 @@ const server = http.createServer(async (req, res) => {
         if (action === 'delete') {
           const id = Number(body.get('id') || 0);
           if (id) q.deleteEmployee(id);
-          redirect(res, `/app/employees?msg=${encodeURIComponent('تم حذف الموظف')}`);
+          redirect(res, `/app/employees?msg=${encodeURIComponent(flashMsg(res.lang, 'employeeDeleted'))}`);
           return;
         }
         const name = String(body.get('name') || '').trim();
@@ -233,7 +230,7 @@ const server = http.createServer(async (req, res) => {
           manager: String(body.get('manager') || '').trim() || '—',
           workMode: String(body.get('work_mode') || 'من المكتب'),
         });
-        redirect(res, `/app/employees?msg=${encodeURIComponent('تمت إضافة ' + name)}&new=${newId}`);
+        redirect(res, `/app/employees?msg=${encodeURIComponent(flashMsg(res.lang, 'added', name))}&new=${newId}`);
         return;
       }
 
@@ -243,16 +240,16 @@ const server = http.createServer(async (req, res) => {
         const id = Number(body.get('id') || 0);
         if (action === 'delete') {
           if (id === user.id) {
-            redirect(res, `/app/admin?msg=${encodeURIComponent('لا يمكن حذف الحساب الذي تسجل به الدخول')}`);
+            redirect(res, `/app/admin?msg=${encodeURIComponent(flashMsg(res.lang, 'selfDelete'))}`);
             return;
           }
           const target = q.userById(id);
           if (target && target.role === 'admin' && q.adminCount() <= 1) {
-            redirect(res, `/app/admin?msg=${encodeURIComponent('لا يمكن حذف آخر مدير في النظام')}`);
+            redirect(res, `/app/admin?msg=${encodeURIComponent(flashMsg(res.lang, 'lastAdmin'))}`);
             return;
           }
           if (target) q.deleteUser(id);
-          redirect(res, `/app/admin?msg=${encodeURIComponent('تم حذف المستخدم')}`);
+          redirect(res, `/app/admin?msg=${encodeURIComponent(flashMsg(res.lang, 'userDeleted'))}`);
           return;
         }
         const name = String(body.get('name') || '').trim();
@@ -261,15 +258,15 @@ const server = http.createServer(async (req, res) => {
         const role = String(body.get('role') || 'staff') === 'admin' ? 'admin' : 'staff';
         const jobTitle = String(body.get('job_title') || '').trim() || (role === 'admin' ? 'مدير الموارد البشرية' : 'موظف');
         if (!name || !email || password.length < 8) {
-          redirect(res, `/app/admin?msg=${encodeURIComponent('املأ الاسم والبريد وكلمة مرور من 8 أحرف على الأقل')}`);
+          redirect(res, `/app/admin?msg=${encodeURIComponent(flashMsg(res.lang, 'userNeeds'))}`);
           return;
         }
         if (one('SELECT id FROM users WHERE email = ?', email)) {
-          redirect(res, `/app/admin?msg=${encodeURIComponent('البريد مستخدم بالفعل')}`);
+          redirect(res, `/app/admin?msg=${encodeURIComponent(flashMsg(res.lang, 'emailTaken'))}`);
           return;
         }
         q.createUser({ name, email, passwordHash: hashPassword(password), role, jobTitle });
-        redirect(res, `/app/admin?msg=${encodeURIComponent('تمت إضافة ' + name)}`);
+        redirect(res, `/app/admin?msg=${encodeURIComponent(flashMsg(res.lang, 'added', name))}`);
         return;
       }
 
@@ -311,7 +308,7 @@ const server = http.createServer(async (req, res) => {
           const id = Number(body.get('id'));
           const status = body.get('action') === 'approve' ? 'موافق' : 'مرفوض';
           q.decideLeave(id, status);
-          redirect(res, `/app/leave?msg=${encodeURIComponent(status === 'موافق' ? 'تمت الموافقة على الطلب' : 'تم رفض الطلب')}`);
+          redirect(res, `/app/leave?msg=${encodeURIComponent(flashMsg(res.lang, status === 'موافق' ? 'leaveApproved' : 'leaveRejected'))}`);
           return;
         }
         const status = url.searchParams.get('status') || '';
@@ -391,7 +388,7 @@ const server = http.createServer(async (req, res) => {
             const value = String(body.get(key) || '').trim();
             if (value) run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
           }
-          redirect(res, `/app/admin?msg=${encodeURIComponent('تم حفظ الإعدادات')}`);
+          redirect(res, `/app/admin?msg=${encodeURIComponent(flashMsg(res.lang, 'settingsSaved'))}`);
           return;
         }
         sendHtml(res, admin.adminPage({
@@ -416,7 +413,7 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/m/employee/checkin' && req.method === 'POST') {
         if (!employee) return redirect(res, '/m/employee?err=' + encodeURIComponent('مفيش ملف موظف مرتبط بالحساب'));
         q.checkIn(employee.id, 'التطبيق');
-        redirect(res, `/m/employee?msg=${encodeURIComponent('تم تسجيل حضورك النهاردة')}`);
+        redirect(res, `/m/employee?msg=${encodeURIComponent(flashMsg(res.lang, 'checkedIn'))}`);
         return;
       }
 
@@ -425,7 +422,7 @@ const server = http.createServer(async (req, res) => {
         const body = await readBody(req);
         const days = Math.max(1, Math.min(14, Number(body.get('days') || 1)));
         q.requestLeave(employee.id, String(body.get('kind') || 'سنوية'), days, String(body.get('reason') || 'ظرف خاص'));
-        redirect(res, `/m/employee?msg=${encodeURIComponent('تم إرسال طلب الإجازة للمدير')}`);
+        redirect(res, `/m/employee?msg=${encodeURIComponent(flashMsg(res.lang, 'leaveSent'))}`);
         return;
       }
 

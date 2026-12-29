@@ -1,6 +1,6 @@
 
 /* overflow guards: nothing may push the page wider than the viewport */
-html, body { max-width: 100%; overflow-x: hidden; }
+html, body { max-width: 100%; overflow-x: clip; }
 
 main, section, header, footer, nav, div, ul, li, form { min-width: 0; }
 h1, h2, h3, h4, p, td, th, span, a { overflow-wrap: anywhere; word-break: break-word; }
@@ -99,4 +99,16 @@ img, svg, video, canvas { max-width: 100%; height: auto; }
   .chart { gap: 4px; height: 170px; }
   .chart .cap { display: none; }
   .topbar .lang-pill { display: none; }
+}
+
+/* money never breaks, whatever the table it sits in */
+.money,
+td.money,
+th.money,
+.grid-2 table.data td.money,
+.grid-3 table.data td.money,
+.split-2-1 table.data td.money {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
 }
