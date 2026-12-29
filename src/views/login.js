@@ -29,7 +29,7 @@ export function loginPage({ kpis, error = '', next = '' }) {
         <a class="demo-btn" href="/login/demo/admin">${I.user}<span>مدير الموارد البشرية</span></a>
         <a class="demo-btn" href="/login/demo/staff">${I.badge}<span>موظف</span></a>
       </div>
-      <p style="margin:18px 0 0;font-size:13px;color:var(--muted)"><a href="/" style="color:#16a34a">العودة للرئيسية</a></p>
+      <p style="margin:18px 0 0;font-size:13px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:10px"><a href="/" style="color:#16a34a">العودة للرئيسية</a><span class="lang-pill"><a href="/lang/ar" class="lang-opt">عربي</a><span class="lang-sep">|</span><a href="/lang/en" class="lang-opt">EN</a></span></p>
     </div>
   </div>
 </div>`;
