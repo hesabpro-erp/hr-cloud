@@ -23,6 +23,16 @@ const TERMS = {
   'القاهرة': 'Cairo', 'الجيزة': 'Giza', 'الإسكندرية': 'Alexandria', 'أسيوط': 'Assiut',
   'المنصورة': 'Mansoura', 'المحلة': 'Mahalla', 'القاهرة الجديدة': 'New Cairo',
   'التجمع الخامس': 'Fifth Settlement',
+  // login page (the first page anyone sees)
+  'فريقك وحضوره ومرتباته في نظام واحد': 'Your team, attendance and payroll in one system',
+  'موظفين، حضور، إجازات، مرتبات وتقييم — كله في مكان واحد.': 'Employees, attendance, leave, payroll and reviews — all in one place.',
+  'ادخل ببيانات حسابك في HR Cloud': 'Sign in with your HR Cloud account',
+  'حسابات تجريبية للعرض': 'Demo accounts for display',
+  'العودة للرئيسية': 'Back to home',
+  'الصفحة غير موجودة': 'Page not found', 'غير موجود': 'Not found', 'الصفحة': 'Page', 'موجودة': 'found',
+  'البريد الإلكتروني': 'Email', 'الإلكتروني': 'email',
+  'موظفين': 'Employees', 'حضور': 'Attendance', 'إجازات': 'Leave', 'مرتبات': 'Payroll', 'تقييم': 'Reviews',
+  'كله': 'all', 'واحد': 'one',
   // departments and jobs
   'الموارد البشرية': 'Human Resources', 'تقنية المعلومات': 'Information Technology',
   'المبيعات': 'Sales', 'المالية': 'Finance', 'التشغيل': 'Operations',
