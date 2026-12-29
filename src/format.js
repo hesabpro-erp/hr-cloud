@@ -79,6 +79,18 @@ export function plural(n, one, many) {
   return Number(n) === 1 ? one : many;
 }
 
+// Arabic counts a noun by its number: one, two, a few (3-10), many (11 and up). A
+// count line that prints "2 صف" instead of "صفّان" is wrong to a reader even
+// though both words are spelled right, so every number that sits next to a noun
+// goes through here. Ported from the other apps so all of them agree.
+export function arCount(n, one, two, few, many) {
+  const v = Number(n) || 0;
+  if (v === 1) return one;
+  if (v === 2) return two;
+  if (v >= 3 && v <= 10) return `${v} ${few}`;
+  return `${v} ${many}`;
+}
+
 // Success messages are written once per language, so a value lands in the right
 // place in the sentence instead of being pushed through the dictionary.
 export function flashMsg(lang, key, a = '') {
@@ -98,6 +110,19 @@ export function flashMsg(lang, key, a = '') {
     settingsSaved: () => (en ? 'Settings saved' : 'تم حفظ الإعدادات'),
     checkedIn: () => (en ? 'Your attendance is recorded for today' : 'تم تسجيل حضورك النهاردة'),
     leaveSent: () => (en ? 'Leave request sent to your manager' : 'تم إرسال طلب الإجازة للمدير'),
+    // a filter or a month that does not exist has to say so, not show an empty
+    // page that looks like an answer
+    noDepartment: () =>
+      en ? `No department with that number: ${a}` : `لا توجد إدارة بهذا الرقم: ${a}`,
+    noStatus: () => (en ? `No leave status by that name: ${a}` : `لا توجد حالة إجازة بهذا الاسم: ${a}`),
+    noMonth: () => (en ? `No payslips for that month: ${a}` : `لا توجد قسائم لهذا الشهر: ${a}`),
+    noRun: () => (en ? `No payroll run for that month: ${a}` : `لا توجد دورة مرتبات لهذا الشهر: ${a}`),
+    confirmEmployeeDelete: () =>
+      en
+        ? 'Delete this employee? Their attendance, leave and payslips go with them.'
+        : 'حذف الموظف نهائياً؟ سيتم حذف حضوره وإجازاته وقسائمه.',
+    confirmUserDelete: () => (en ? 'Delete this user?' : 'حذف هذا المستخدم؟'),
+    badPage: () => (en ? 'That page number is not a number, so page 1 is shown' : 'رقم الصفحة ليس رقماً، فتم عرض الصفحة الأولى'),
   };
   return table[key] ? table[key]() : '';
 }

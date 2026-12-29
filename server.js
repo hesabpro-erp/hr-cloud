@@ -8,7 +8,7 @@ import { verifyPassword, signSession, readSession, hashPassword } from './src/au
 import * as q from './src/queries.js';
 import { landingPage } from './src/views/landing.js';
 import { loginPage } from './src/views/login.js';
-import { doc } from './src/views/layout.js';
+import { doc, setShellContext } from './src/views/layout.js';
 import { LANGS, langOf, translateHtml, labelCells, moneyCells, missingKeys } from './src/i18n.js';
 import * as admin from './src/views/admin.js';
 import { employeeApp } from './src/views/mobile.js';
@@ -89,6 +89,37 @@ function serveStatic(req, res, pathname) {
   return true;
 }
 
+
+// --- list helpers -----------------------------------------------------------
+// A search term is trimmed and capped so a pasted page cannot become the query.
+function cleanTerm(value) {
+  return String(value || '').trim().slice(0, 80);
+}
+
+// Page 0, a negative page and a page that is not a number all mean the first
+// page; a page past the end is clamped to the last one by the list layer.
+function pageParam(value) {
+  const n = Math.trunc(Number(value));
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+// Every link a page hands out is built here, so the filters, the search, the
+// page number and the language travel together and none of them can be dropped.
+function linker(base, params, lang) {
+  return (over = {}) => {
+    const merged = { ...params, ...over };
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(merged)) {
+      if (value === '' || value === null || value === undefined || value === 0) continue;
+      if (key === 'page' && Number(value) <= 1) continue;
+      search.set(key, String(value));
+    }
+    if (lang === 'en') search.set('lang', 'en');
+    const query = search.toString();
+    return query ? `${base}?${query}` : base;
+  };
+}
+
 function homeFor(user) {
   if (!user) return '/login';
   if (user.role === 'staff') return '/m/employee';
@@ -114,12 +145,20 @@ const server = http.createServer(async (req, res) => {
   }
 
   res.lang = langOf(req);
+  setShellContext(res.lang, url.pathname + url.search);
 
   if (pathname.startsWith('/lang/')) {
     const code = pathname.slice(6);
     if (LANGS.includes(code)) {
-      let back = '/';
-      try { if (req.headers.referer) back = new URL(req.headers.referer).pathname + new URL(req.headers.referer).search; } catch {}
+      // the switch names the page to come back to, so filters, search and page
+      // number survive a language change; the referer is the fallback
+      let back = '';
+      const next = url.searchParams.get('next') || '';
+      if (next.startsWith('/') && !next.startsWith('//')) back = next;
+      if (!back) {
+        try { if (req.headers.referer) back = new URL(req.headers.referer).pathname + new URL(req.headers.referer).search; } catch {}
+      }
+      if (!back) back = '/';
       redirect(res, back, { 'Set-Cookie': `lang=${code}; Path=/; Max-Age=31536000; SameSite=Lax` });
       return;
     }
@@ -271,14 +310,22 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (pathname === '/app/employees') {
-        const departmentId = Number(url.searchParams.get('department') || 0);
+        const departments = q.departments();
+        const asked = (url.searchParams.get('department') || '').trim();
+        const wanted = Number(asked);
+        const known = Number.isInteger(wanted) && departments.some((d) => d.id === wanted);
+        const badDepartment = asked !== '' && !known;
+        const term = cleanTerm(url.searchParams.get('q'));
         sendHtml(res, admin.employeesPage({
           user,
-          employees: q.employeesList(60, departmentId),
-          departments: q.departments(),
-          departmentId,
+          rows: badDepartment ? [] : q.employeesRows({ departmentId: known ? wanted : 0 }),
+          departments,
+          departmentId: known ? wanted : 0,
+          term,
+          page: pageParam(url.searchParams.get('page')),
+          link: linker('/app/employees', { department: known ? wanted : '', q: term }, res.lang),
           flash: msg,
-          error: url.searchParams.get('err') || '',
+          error: url.searchParams.get('err') || (badDepartment ? flashMsg(res.lang, 'noDepartment', asked.slice(0, 24)) : ''),
           prefill: {
             name: url.searchParams.get('name') || '',
             email: url.searchParams.get('email') || '',
@@ -292,11 +339,15 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (pathname === '/app/attendance') {
+        const term = cleanTerm(url.searchParams.get('q'));
         sendHtml(res, admin.attendancePage({
           user,
-          rows: q.attendanceList(60),
+          rows: q.attendanceRows(),
           hours: q.attendanceByHour(),
           kpis: q.kpis(),
+          term,
+          page: pageParam(url.searchParams.get('page')),
+          link: linker('/app/attendance', { q: term }, res.lang),
           flash: msg,
         }));
         return;
@@ -311,59 +362,89 @@ const server = http.createServer(async (req, res) => {
           redirect(res, `/app/leave?msg=${encodeURIComponent(flashMsg(res.lang, status === 'موافق' ? 'leaveApproved' : 'leaveRejected'))}`);
           return;
         }
-        const status = url.searchParams.get('status') || '';
+        const statuses = q.leaveStatuses();
+        const asked = (url.searchParams.get('status') || '').trim();
+        const known = asked === '' || statuses.some((s) => s.status === asked);
+        const status = known ? asked : '';
+        const term = cleanTerm(url.searchParams.get('q'));
         sendHtml(res, admin.leavePage({
           user,
-          rows: q.leaveList(50, status),
-          statuses: q.leaveStatuses(),
+          rows: known ? q.leaveRows({ status }) : [],
+          statuses,
           status,
+          term,
+          page: pageParam(url.searchParams.get('page')),
+          link: linker('/app/leave', { status, q: term }, res.lang),
           flash: msg,
+          error: known ? '' : flashMsg(res.lang, 'noStatus', asked.slice(0, 24)),
         }));
         return;
       }
 
       if (pathname === '/app/payroll') {
-        const month = q.monthKey(q.localDay(-30));
+        const runs = q.payrollRuns();
+        const asked = (url.searchParams.get('month') || '').trim();
+        const known = asked === '' || runs.some((r) => r.month === asked);
+        // a month that does not exist must say so: showing the newest run under
+        // an old link is a wrong answer that looks like a right one
+        const month = known ? asked || (runs[0] ? runs[0].month : q.monthKey(q.localDay(-30))) : '';
         sendHtml(res, admin.payrollPage({
           user,
-          runs: q.payrollRuns(),
-          totals: q.payrollTotals(month),
+          runs,
+          totals: known ? q.payrollTotals(month) : { n: 0, basic: 0, allowances: 0, deductions: 0, net: 0 },
           month,
+          link: linker('/app/payroll', {}, res.lang),
           flash: msg,
+          error: known ? '' : flashMsg(res.lang, 'noRun', asked.slice(0, 24)),
         }));
         return;
       }
 
       if (pathname === '/app/payslips') {
         const months = q.payslipMonths();
-        const month = url.searchParams.get('month') || (months[0] ? months[0].month : q.monthKey(q.localDay(-30)));
+        const asked = (url.searchParams.get('month') || '').trim();
+        const known = asked === '' || months.some((m) => m.month === asked);
+        const month = known ? asked || (months[0] ? months[0].month : q.monthKey(q.localDay(-30))) : '';
+        const term = cleanTerm(url.searchParams.get('q'));
         sendHtml(res, admin.payslipsPage({
           user,
-          rows: q.payslipsList(60, month),
+          rows: known ? q.payslipRows({ month }) : [],
           months,
           month,
-          totals: q.payrollTotals(month),
+          totals: known ? q.payrollTotals(month) : { n: 0, basic: 0, allowances: 0, deductions: 0, net: 0 },
+          term,
+          page: pageParam(url.searchParams.get('page')),
+          link: linker('/app/payslips', { month, q: term }, res.lang),
           flash: msg,
+          error: known ? '' : flashMsg(res.lang, 'noMonth', asked.slice(0, 24)),
         }));
         return;
       }
 
       if (pathname === '/app/performance') {
+        const term = cleanTerm(url.searchParams.get('q'));
         sendHtml(res, admin.performancePage({
           user,
-          rows: q.performanceList(50),
+          rows: q.performanceRows(),
           avg: q.performanceAverage(),
+          term,
+          page: pageParam(url.searchParams.get('page')),
+          link: linker('/app/performance', { q: term }, res.lang),
           flash: msg,
         }));
         return;
       }
 
       if (pathname === '/app/recruitment') {
+        const term = cleanTerm(url.searchParams.get('q'));
         sendHtml(res, admin.recruitmentPage({
           user,
           jobs: q.jobsList(),
-          applicants: q.applicantsList(30),
+          applicants: q.applicantRows(),
           stages: q.applicantStages(),
+          term,
+          page: pageParam(url.searchParams.get('page')),
+          link: linker('/app/recruitment', { q: term }, res.lang),
           flash: msg,
         }));
         return;

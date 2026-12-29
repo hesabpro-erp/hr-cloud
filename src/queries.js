@@ -123,7 +123,10 @@ export function landingPhone() {
   });
 }
 
-export function employeesList(limit = 60, departmentId = 0, status = '') {
+// Every list here returns the whole filtered set, unfetched by a LIMIT: the list
+// layer searches it and cuts the page, so the total a page states is the total it
+// actually has.
+export function employeesRows({ departmentId = 0, status = '' } = {}) {
   const where = [];
   const params = [];
   if (departmentId) {
@@ -137,10 +140,13 @@ export function employeesList(limit = 60, departmentId = 0, status = '') {
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
   return all(
     `SELECT e.*, d.name AS department FROM employees e JOIN departments d ON d.id = e.department_id
-     ${clause} ORDER BY e.id DESC LIMIT ?`,
-    ...params,
-    limit
+     ${clause} ORDER BY e.id DESC`,
+    ...params
   );
+}
+
+export function departmentById(id) {
+  return one('SELECT * FROM departments WHERE id = ?', id);
 }
 
 export function departments() {
@@ -158,27 +164,25 @@ export function departmentBreakdown() {
   );
 }
 
-export function attendanceList(limit = 60, status = '') {
+export function attendanceRows({ status = '' } = {}) {
   const from = localDay(0);
   const to = localDay(1);
   if (status) {
     return all(
       `SELECT a.*, e.name AS employee_name, e.title, d.name AS department
        FROM attendance a JOIN employees e ON e.id = a.employee_id JOIN departments d ON d.id = e.department_id
-       WHERE a.checked_in_at >= ? AND a.checked_in_at < ? AND a.status = ? ORDER BY a.checked_in_at DESC LIMIT ?`,
+       WHERE a.checked_in_at >= ? AND a.checked_in_at < ? AND a.status = ? ORDER BY a.checked_in_at DESC`,
       isoOf(from),
       isoOf(to),
-      status,
-      limit
+      status
     );
   }
   return all(
     `SELECT a.*, e.name AS employee_name, e.title, d.name AS department
      FROM attendance a JOIN employees e ON e.id = a.employee_id JOIN departments d ON d.id = e.department_id
-     WHERE a.checked_in_at >= ? AND a.checked_in_at < ? ORDER BY a.checked_in_at DESC LIMIT ?`,
+     WHERE a.checked_in_at >= ? AND a.checked_in_at < ? ORDER BY a.checked_in_at DESC`,
     isoOf(from),
-    isoOf(to),
-    limit
+    isoOf(to)
   );
 }
 
@@ -194,6 +198,23 @@ export function attendanceByHour() {
   return buckets.map((n, i) => ({ hour: i + 8, n }));
 }
 
+export function leaveRows({ status = '' } = {}) {
+  if (status) {
+    return all(
+      `SELECT l.*, e.name AS employee_name, d.name AS department
+       FROM leave_requests l JOIN employees e ON e.id = l.employee_id JOIN departments d ON d.id = e.department_id
+       WHERE l.status = ? ORDER BY l.created_at DESC`,
+      status
+    );
+  }
+  return all(
+    `SELECT l.*, e.name AS employee_name, d.name AS department
+     FROM leave_requests l JOIN employees e ON e.id = l.employee_id JOIN departments d ON d.id = e.department_id
+     ORDER BY l.created_at DESC`
+  );
+}
+
+// the dashboard's short panel still wants a handful, newest first
 export function leaveList(limit = 40, status = '') {
   if (status) {
     return all(
@@ -216,14 +237,12 @@ export function leaveStatuses() {
   return all('SELECT status, count(*) AS n FROM leave_requests GROUP BY status ORDER BY n DESC');
 }
 
-export function payslipsList(limit = 40, month = '') {
-  const m = month || monthKey(localDay(-30));
+export function payslipRows({ month = '' } = {}) {
   return all(
     `SELECT p.*, e.name AS employee_name, d.name AS department
      FROM payslips p JOIN employees e ON e.id = p.employee_id JOIN departments d ON d.id = e.department_id
-     WHERE p.month = ? ORDER BY p.net DESC LIMIT ?`,
-    m,
-    limit
+     WHERE p.month = ? ORDER BY p.net DESC`,
+    month
   );
 }
 
@@ -239,12 +258,11 @@ export function payrollTotals(month) {
   return one('SELECT count(*) AS n, coalesce(sum(basic),0) AS basic, coalesce(sum(allowances),0) AS allowances, coalesce(sum(deductions),0) AS deductions, coalesce(sum(net),0) AS net FROM payslips WHERE month = ?', month);
 }
 
-export function performanceList(limit = 40) {
+export function performanceRows() {
   return all(
     `SELECT p.*, e.name AS employee_name, d.name AS department
      FROM performance p JOIN employees e ON e.id = p.employee_id JOIN departments d ON d.id = e.department_id
-     ORDER BY p.score DESC LIMIT ?`,
-    limit
+     ORDER BY p.score DESC`
   );
 }
 
@@ -260,11 +278,10 @@ export function jobsList() {
   );
 }
 
-export function applicantsList(limit = 40) {
+export function applicantRows() {
   return all(
     `SELECT a.*, j.title AS job_title FROM applicants a JOIN jobs j ON j.id = a.job_id
-     ORDER BY a.applied_at DESC LIMIT ?`,
-    limit
+     ORDER BY a.applied_at DESC`
   );
 }
 

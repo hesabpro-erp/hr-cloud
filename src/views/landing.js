@@ -1,5 +1,5 @@
 import { doc, esc, publicNav, publicFooter, I } from './layout.js';
-import { money, num, arShortDate, plural, clockTime } from '../format.js';
+import { money, num, arShortDate, arCount, clockTime } from '../format.js';
 
 const PHOTO_BY_NAME = {
   'محمد طارق': 'desk',
@@ -62,7 +62,7 @@ export function landingPage({ kpis, series, board, phone = [], departments }) {
       </div>
       <div class="hero-card">
         <div class="mini-grid">
-          <div class="mini-kpi"><div class="v">${num(kpis.employees)}</div><div class="l">${plural(kpis.employees, 'موظف', 'موظفين')}</div></div>
+          <div class="mini-kpi"><div class="v">${num(kpis.employees)}</div><div class="l">${arCount(kpis.employees, 'موظف واحد', 'موظفين', 'موظفين', 'موظف')}</div></div>
           <div class="mini-kpi"><div class="v">${num(kpis.presentToday)}</div><div class="l">حاضر اليوم</div></div>
           <div class="mini-kpi"><div class="v">${num(kpis.pendingLeave)}</div><div class="l">طلبات إجازة</div></div>
         </div>
@@ -119,8 +119,8 @@ export function landingPage({ kpis, series, board, phone = [], departments }) {
       <div>
         <h2 style="font-size:28px;margin:0 0 10px">دليل الموظفين مربوط بالهيكل</h2>
         <p style="color:var(--muted);line-height:2;margin:0 0 16px">
-          ${num(kpis.departments)} إدارة، وكل موظف له مدير مباشر وقسم وطريقة عمل (من المكتب أو عن بعد).
-          تعرف مين حاضر النهاردة، ومين في إجازة، ومين محتاج متابعة، من غير ما تسأل حد.
+          <span>${arCount(kpis.departments, 'إدارة واحدة', 'إدارتين', 'إدارات', 'إدارة')}، وكل موظف له مدير مباشر وقسم وطريقة عمل (من المكتب أو عن بعد).</span>
+          <span>تعرف مين حاضر النهاردة، ومين في إجازة، ومين محتاج متابعة، من غير ما تسأل حد.</span>
         </p>
         <div class="grid-2">
           <div class="stat-line"><b>${num(kpis.remoteToday)}</b><span>شغّالين عن بعد النهاردة</span></div>
@@ -134,7 +134,7 @@ export function landingPage({ kpis, series, board, phone = [], departments }) {
           .map(
             (d) => `<div class="activity-row"><span class="cell-icon">${I.users}</span>
             <div><div class="cell-strong">${esc(d.name)}</div><div class="cell-muted">${esc(d.head)} · ${esc(d.location)}</div></div>
-            <span class="chip" style="margin-inline-start:auto">${num(d.headcount)} موظف</span></div>`
+            <span class="chip" style="margin-inline-start:auto">${arCount(d.headcount, 'موظف واحد', 'موظفين', 'موظفين', 'موظف')}</span></div>`
           )
           .join('')}
       </div>

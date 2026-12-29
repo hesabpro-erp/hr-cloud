@@ -1,5 +1,30 @@
 import { getSetting } from '../db.js';
 
+// The shell draws the language switch, so it needs to know which language is
+// showing and which URL to come back to. The server sets both before a render;
+// rendering is synchronous, so the value cannot belong to another request.
+let SHELL = { lang: 'ar', path: '/app' };
+export function setShellContext(lang, path) {
+  SHELL = { lang: lang === 'en' ? 'en' : 'ar', path: path || '/app' };
+}
+export function shellContext() {
+  return SHELL;
+}
+
+// «عربي | EN» in the header: the language a reader is in is not a link, the other
+// one is, and both carry the page they are on so the switch does not lose the
+// filters, the search or the page number.
+export function langSwitch() {
+  const { lang, path } = SHELL;
+  const href = (code) => `/lang/${code}?next=${encodeURIComponent(path)}`;
+  return `<span class="lang-pill" role="group" aria-label="اللغة">
+      ${I.globe}
+      <a class="lang-opt${lang === 'ar' ? ' is-on' : ''}" href="${esc(href('ar'))}"${lang === 'ar' ? ' aria-current="true"' : ''}>عربي</a>
+      <span class="lang-sep" aria-hidden="true">|</span>
+      <a class="lang-opt${lang === 'en' ? ' is-on' : ''}" href="${esc(href('en'))}"${lang === 'en' ? ' aria-current="true"' : ''}>EN</a>
+    </span>`;
+}
+
 export function esc(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -156,9 +181,10 @@ export function adminShell({ user, active, title, subtitle = '', body, actions =
         <h1>${esc(title)}</h1>
         ${subtitle ? `<div class="cell-muted" style="font-size:13px;margin-top:2px">${esc(subtitle)}</div>` : ''}
       </div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <div class="topbar-actions">
         ${actions}
         <button class="icon-btn" type="button" title="التنبيهات">${I.bell}<span class="dot">5</span></button>
+        ${langSwitch()}
         <div class="user-chip"><span class="avatar">${esc(user.name.slice(0, 1))}</span><span>${esc(user.name)}</span></div>
       </div>
     </header>

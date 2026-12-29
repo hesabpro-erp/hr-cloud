@@ -1,5 +1,5 @@
-import { doc, esc, I, logo } from './layout.js';
-import { money, num, arShortDate, arMonth, clockTime } from '../format.js';
+import { doc, esc, I, logo, langSwitch } from './layout.js';
+import { money, num, arShortDate, arMonth, clockTime, arCount } from '../format.js';
 
 const clock = (d) => clockTime(d);
 
@@ -19,6 +19,7 @@ function shell({ title, subtitle, body, user, active = 'home', flash = '' }) {
       <header class="m-head">
         <div class="t">${logo({ size: 22, tone: 'light' })}</div>
         <div class="s">${esc(subtitle)}</div>
+        ${langSwitch()}
       </header>
       <div class="m-body">${body}</div>
       <nav class="m-tabs">
@@ -56,7 +57,7 @@ export function employeeApp({ user, employee, today, balance, payslip, requests,
           ? requests
               .map(
                 (r) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #eef2ef">
-            <span style="font-size:13px">${esc(r.kind)} · ${num(r.days)} يوم</span>
+            <span style="font-size:13px">${esc(r.kind)} · ${arCount(r.days, 'يوم واحد', 'يومين', 'أيام', 'يوم')}</span>
             <span style="font-size:13px;color:${r.status === 'موافق' ? '#16a34a' : r.status === 'مرفوض' ? '#b42318' : '#b45309'};font-weight:700">${esc(r.status)}</span>
           </div>`
               )
@@ -80,7 +81,7 @@ export function employeeApp({ user, employee, today, balance, payslip, requests,
       <div class="m-row"><span>${esc(employee ? employee.title : 'موظف')} — ${esc(employee ? employee.department : '')}</span><span class="m-ic">${I.badge}</span></div>
       <div class="m-row"><span>كود الموظف ${esc(employee ? employee.code : '—')}</span><span class="m-ic">${I.qr}</span></div>
       <div class="m-row"><span>المدير المباشر: ${esc(employee ? employee.manager : '—')}</span><span class="m-ic">${I.user}</span></div>
-      <div class="m-row"><span>${num(monthCount)} يوم حضور في آخر 30 يوم</span><span class="m-ic">${I.clock}</span></div>
+      <div class="m-row"><span>${arCount(monthCount, 'يوم واحد', 'يومين', 'أيام', 'يوم')} حضور في آخر 30 يوم</span><span class="m-ic">${I.clock}</span></div>
       <div class="m-row plain" style="background:#fff;border:1px solid #e3e9e1;display:block">
         <div style="font-size:12.5px;color:#6b7a90;margin-bottom:8px">زملاء في نفس الإدارة</div>
         ${peers.map((p) => `<div style="display:flex;justify-content:space-between;padding:5px 0"><span style="font-size:13px">${esc(p.name)}</span><span style="font-size:12.5px;color:#6b7a90">${esc(p.title)}</span></div>`).join('')}
@@ -91,7 +92,7 @@ export function employeeApp({ user, employee, today, balance, payslip, requests,
         <div class="m-hero-t">${today ? `حضرت ${esc(clock(today.checked_in_at))}` : 'لسه مسجّلتش حضور النهاردة'}</div>
         <div class="m-hero-s">${esc(employee ? employee.department : '')} · ${esc(employee ? employee.work_mode : '')}</div>
       </div>
-      <div class="m-row"><span>رصيد الإجازات ${num(balance)} يوم</span><span class="m-ic">${I.leave}</span></div>
+      <div class="m-row"><span>رصيد الإجازات ${arCount(balance, 'يوم واحد', 'يومين', 'أيام', 'يوم')}</span><span class="m-ic">${I.leave}</span></div>
       <a class="m-row" href="/m/employee?act=leave"><span>طلب إجازة</span><span class="m-ic">${I.leave}</span></a>
       <a class="m-row" href="/m/employee?act=payslip"><span>مفردات المرتب${payslip ? ` — ${money(payslip.net)}` : ''}</span><span class="m-ic">${I.receipt}</span></a>
       <form method="post" action="/m/employee/checkin"><button class="m-btn" type="submit">تسجيل حضور</button></form>
@@ -102,5 +103,5 @@ export function employeeApp({ user, employee, today, balance, payslip, requests,
       </div>`;
   }
 
-  return shell({ title: 'تطبيق الموظف', subtitle: 'الموظف · عربي | EN', body, user, active: act || 'home' });
+  return shell({ title: 'تطبيق الموظف', subtitle: 'تطبيق الموظف', body, user, active: act || 'home' });
 }

@@ -1,5 +1,6 @@
-import { adminShell, esc, I, flashBlock } from './layout.js';
-import { money, num, arDate, arShortDate, arMonth } from '../format.js';
+import { adminShell, esc, I, flashBlock, shellContext } from './layout.js';
+import { money, num, arDate, arShortDate, arMonth, arCount, flashMsg } from '../format.js';
+import { applyList, countLine, searchBox, pager, emptyNote } from './list.js';
 
 function kpi(label, value, hint = '', tone = '') {
   return `<div class="kpi"><div class="l">${esc(label)}</div><div class="num ${tone}">${value}</div><div class="h">${esc(hint)}</div></div>`;
@@ -50,7 +51,7 @@ function statusBadge(status) {
 export function dashboardPage({ user, kpis, series, recent, pending, departments, flash }) {
   const body = `${flashBlock(flash)}
   <div class="kpi-grid four">
-    ${kpi('الموظفون', num(kpis.employees), `${num(kpis.departments)} إدارة`)}
+    ${kpi('الموظفون', num(kpis.employees), arCount(kpis.departments, 'إدارة واحدة', 'إدارتين', 'إدارات', 'إدارة'))}
     ${kpi('حاضر اليوم', num(kpis.presentToday), `${num(kpis.remoteToday)} عن بعد`, 'green')}
     ${kpi('طلبات إجازة', num(kpis.pendingLeave), 'بانتظار الموافقة', kpis.pendingLeave ? 'amber' : '')}
     ${kpi('صافي مرتبات الشهر', money(kpis.netThisMonth), 'من قسائم الشهر الماضي')}
@@ -58,7 +59,7 @@ export function dashboardPage({ user, kpis, series, recent, pending, departments
 
   <div class="grid-2" style="margin-top:16px;align-items:start">
     <div class="card">
-      <div class="card-head"><h3>الأداء خلال 14 يوم</h3><span class="chip">${num(series.reduce((a, s) => a + s.count, 0))} حضور</span></div>
+      <div class="card-head"><h3>الأداء خلال 14 يوم</h3><span class="chip">${arCount(series.reduce((a, s) => a + s.count, 0), 'تسجيل واحد', 'تسجيلين', 'تسجيلات', 'تسجيل')}</span></div>
       ${bars(series)}
     </div>
     <div class="card">
@@ -86,7 +87,7 @@ export function dashboardPage({ user, kpis, series, recent, pending, departments
       </div>
     </div>
     <div class="card">
-      <div class="card-head"><h3>طلبات إجازة معلقة</h3><a class="btn btn-sm btn-ghost" href="/app/leave?status=معلق">الكل</a></div>
+      <div class="card-head"><h3>طلبات إجازة معلقة</h3><a class="btn btn-sm btn-ghost" href="/app/leave?status=${encodeURIComponent('معلق')}">الكل</a></div>
       <div class="mini-list">
         ${pending
           .map(
@@ -99,15 +100,17 @@ export function dashboardPage({ user, kpis, series, recent, pending, departments
   return adminShell({ user, active: '/app', title: 'لوحة التحكم', subtitle: 'ملخص الموارد البشرية — القاهرة الجديدة', body });
 }
 
-export function employeesPage({ user, employees, departments, departmentId = 0, status = '', flash, error = '', prefill = {} }) {
+export function employeesPage({ user, rows, departments, departmentId = 0, term = '', page = 1, link, flash, error = '', prefill = {} }) {
+  const list = applyList({ rows, term, page, perPage: 60, cells: (e) => [e.name, e.code, e.title, e.department, e.manager, arDate(e.hire_date), e.work_mode, e.status] });
   const v = (k, d = '') => esc(prefill[k] ?? d);
-  const body = `${flashBlock(flash)}
+  const body = `${flashBlock(flash, error)}
   <div class="filters">
-    <a class="chip${departmentId ? '' : ' on'}" href="/app/employees">كل الإدارات</a>
+    <a class="chip${departmentId ? '' : ' on'}" href="${esc(link({ department: '' }))}">كل الإدارات</a>
     ${departments
-      .map((d) => `<a class="chip${departmentId === d.id ? ' on' : ''}" href="/app/employees?department=${d.id}">${esc(d.name)} · ${num(d.headcount)}</a>`)
+      .map((d) => `<a class="chip${departmentId === d.id ? ' on' : ''}" href="${esc(link({ department: d.id }))}">${esc(d.name)} · ${num(d.headcount)}</a>`)
       .join('')}
   </div>
+  ${searchBox({ action: '/app/employees', term, hidden: { department: departmentId }, clearHref: link({ q: '' }) })}
   <details class="card add-card" open>
     <summary class="card-head"><h3>إضافة موظف جديد</h3><span class="chip">نموذج</span></summary>
     <form method="post" action="/app/employees" class="form-grid">
@@ -131,12 +134,13 @@ export function employeesPage({ user, employees, departments, departmentId = 0, 
     </form>
   </details>
   <div class="card">
-    <div class="card-head"><h3>دليل الموظفين</h3><span class="chip">${num(employees.length)} في الصفحة</span></div>
+    <div class="card-head"><h3>دليل الموظفين</h3>${countLine(list)}</div>
+    ${list.rows.length ? '' : `<div class="empty-note">${emptyNote(term)}</div>`}
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>الاسم</th><th>الكود</th><th>المسمى</th><th>الإدارة</th><th>المدير المباشر</th><th>التعيين</th><th>نوع العمل</th><th>الحالة</th><th></th></tr></thead>
         <tbody>
-          ${employees
+          ${list.rows
             .map(
               (e) => `<tr>
                 <td class="cell-strong">${esc(e.name)}</td>
@@ -148,7 +152,7 @@ export function employeesPage({ user, employees, departments, departmentId = 0, 
                 <td><span class="badge badge-soft">${esc(e.work_mode)}</span></td>
                 <td>${e.status === 'نشط' ? '<span class="badge badge-ok">نشط</span>' : '<span class="badge badge-red">موقوف</span>'}</td>
                 <td>
-                  <form method="post" action="/app/employees" class="inline-form" onsubmit="return confirm('حذف الموظف نهائياً؟ سيتم حذف حضوره وإجازاته وقسائمه.');">
+                  <form method="post" action="/app/employees" class="inline-form" onsubmit="return confirm('${esc(flashMsg(shellContext().lang, 'confirmEmployeeDelete'))}');">
                     <input type="hidden" name="action" value="delete" />
                     <input type="hidden" name="id" value="${e.id}" />
                     <button class="btn btn-sm btn-ghost" type="submit">حذف</button>
@@ -160,13 +164,21 @@ export function employeesPage({ user, employees, departments, departmentId = 0, 
         </tbody>
       </table>
     </div>
+    ${pager({ page: list.page, pages: list.pages, hrefFor: (n) => link({ page: n }) })}
   </div>`;
   return adminShell({ user, active: '/app/employees', title: 'دليل الموظفين', subtitle: 'كل الموظفين والإدارات والمديرين', body });
 }
 
-export function attendancePage({ user, rows, hours, kpis, flash }) {
+export function attendancePage({ user, rows, hours, kpis, term = '', page = 1, link, flash, error = '' }) {
+  const list = applyList({
+    rows,
+    term,
+    page,
+    perPage: 60,
+    cells: (a) => [a.employee_name, a.department, clock(a.checked_in_at), a.checked_out_at ? clock(a.checked_out_at) : 'لسه في الشغل', a.method, a.status],
+  });
   const maxHour = Math.max(...hours.map((h) => h.n), 1);
-  const body = `${flashBlock(flash)}
+  const body = `${flashBlock(flash, error)}
   <div class="kpi-grid">
     ${kpi('حاضر اليوم', num(kpis.presentToday), 'بصمة أو تطبيق', 'green')}
     ${kpi('عن بعد', num(kpis.remoteToday), 'شغّالين من البيت')}
@@ -189,13 +201,15 @@ export function attendancePage({ user, rows, hours, kpis, flash }) {
     </div>
     <div class="chart-legend"><span class="sw"></span>تسجيل دخول</div>
   </div>
+  ${searchBox({ action: '/app/attendance', term, clearHref: link({ q: '' }) })}
   <div class="card" style="margin-top:16px">
-    <div class="card-head"><h3>سجل حضور اليوم</h3><span class="chip">${num(rows.length)} تسجيل</span></div>
+    <div class="card-head"><h3>سجل حضور اليوم</h3>${countLine(list)}</div>
+    ${list.rows.length ? '' : `<div class="empty-note">${emptyNote(term)}</div>`}
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>الموظف</th><th>الإدارة</th><th>الدخول</th><th>الخروج</th><th>الطريقة</th><th>الحالة</th></tr></thead>
         <tbody>
-          ${rows
+          ${list.rows
             .map(
               (a) => `<tr>
                 <td class="cell-strong">${esc(a.employee_name)}</td>
@@ -210,24 +224,35 @@ export function attendancePage({ user, rows, hours, kpis, flash }) {
         </tbody>
       </table>
     </div>
+    ${pager({ page: list.page, pages: list.pages, hrefFor: (n) => link({ page: n }) })}
   </div>`;
   return adminShell({ user, active: '/app/attendance', title: 'الحضور', subtitle: 'حضور اليوم وساعات الدخول', body });
 }
 
-export function leavePage({ user, rows, statuses, status = '', flash }) {
-  const body = `${flashBlock(flash)}
+export function leavePage({ user, rows, statuses, status = '', term = '', page = 1, link, flash, error = '' }) {
+  const list = applyList({
+    rows,
+    term,
+    page,
+    perPage: 50,
+    cells: (l) => [l.employee_name, l.department, l.kind, arShortDate(l.from_date), arShortDate(l.to_date), num(l.days), l.reason, l.status],
+  });
+  const body = `${flashBlock(flash, error)}
   <div class="filters">
-    <a class="chip${status ? '' : ' on'}" href="/app/leave">الكل</a>
+    <a class="chip${status ? '' : ' on'}" href="${esc(link({ status: '' }))}">الكل</a>
     ${statuses
-      .map((s) => `<a class="chip${status === s.status ? ' on' : ''}" href="/app/leave?status=${encodeURIComponent(s.status)}">${esc(s.status)} · ${num(s.n)}</a>`)
+      .map((s) => `<a class="chip${status === s.status ? ' on' : ''}" href="${esc(link({ status: s.status }))}">${esc(s.status)} · ${num(s.n)}</a>`)
       .join('')}
   </div>
+  ${searchBox({ action: '/app/leave', term, hidden: { status }, clearHref: link({ q: '' }) })}
   <div class="card">
+    <div class="card-head"><h3>طلبات الإجازة</h3>${countLine(list)}</div>
+    ${list.rows.length ? '' : `<div class="empty-note">${emptyNote(term)}</div>`}
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>الموظف</th><th>الإدارة</th><th>النوع</th><th>من</th><th>إلى</th><th>الأيام</th><th class="col-hide">السبب</th><th>الحالة</th><th></th></tr></thead>
         <tbody>
-          ${rows
+          ${list.rows
             .map(
               (l) => `<tr>
                 <td class="cell-strong">${esc(l.employee_name)}</td>
@@ -259,15 +284,16 @@ export function leavePage({ user, rows, statuses, status = '', flash }) {
         </tbody>
       </table>
     </div>
+    ${pager({ page: list.page, pages: list.pages, hrefFor: (n) => link({ page: n }) })}
   </div>`;
   return adminShell({ user, active: '/app/leave', title: 'الإجازات', subtitle: 'طلبات الإجازة ورصيد كل موظف', body });
 }
 
-export function payrollPage({ user, runs, totals, month, flash }) {
-  const body = `${flashBlock(flash)}
+export function payrollPage({ user, runs, totals, month, flash, error = '' }) {
+  const body = `${flashBlock(flash, error)}
   <div class="kpi-grid">
-    ${kpi('صافي المرتبات', money(totals.net), `شهر ${esc(arMonth(month))}`, 'green')}
-    ${kpi('إجمالي الأساسي', money(totals.basic), `${num(totals.n)} قسيمة`)}
+    ${kpi('صافي المرتبات', money(totals.net), month ? `شهر ${esc(arMonth(month))}` : '—', 'green')}
+    ${kpi('إجمالي الأساسي', money(totals.basic), arCount(totals.n, 'قسيمة واحدة', 'قسيمتين', 'قسائم', 'قسيمة'))}
     ${kpi('البدلات', money(totals.allowances), `الخصومات ${money(totals.deductions)}`)}
   </div>
   <div class="card" style="margin-top:16px">
@@ -295,25 +321,34 @@ export function payrollPage({ user, runs, totals, month, flash }) {
   return adminShell({ user, active: '/app/payroll', title: 'المرتبات', subtitle: 'دورات الرواتب الشهرية', body });
 }
 
-export function payslipsPage({ user, rows, months, month, totals, flash }) {
-  const body = `${flashBlock(flash)}
+export function payslipsPage({ user, rows, months, month, totals, term = '', page = 1, link, flash, error = '' }) {
+  const list = applyList({
+    rows,
+    term,
+    page,
+    perPage: 60,
+    cells: (p) => [p.employee_name, p.department, money(p.basic), money(p.allowances), money(p.deductions), money(p.net), p.status],
+  });
+  const body = `${flashBlock(flash, error)}
   <div class="filters">
     ${months
-      .map((m) => `<a class="chip${m.month === month ? ' on' : ''}" href="/app/payslips?month=${m.month}">${esc(arMonth(m.month))} · ${num(m.n)}</a>`)
+      .map((m) => `<a class="chip${m.month === month ? ' on' : ''}" href="${esc(link({ month: m.month }))}">${esc(arMonth(m.month))} · ${num(m.n)}</a>`)
       .join('')}
   </div>
+  ${searchBox({ action: '/app/payslips', term, hidden: { month }, clearHref: link({ q: '' }) })}
   <div class="kpi-grid">
     ${kpi('قسائم الشهر', num(totals.n), esc(arMonth(month)))}
     ${kpi('الصافي', money(totals.net), 'بعد البدلات والخصومات', 'green')}
     ${kpi('الخصومات', money(totals.deductions), 'تأمينات وضرائب')}
   </div>
   <div class="card" style="margin-top:16px">
-    <div class="card-head"><h3>قسائم المرتب</h3><span class="chip">${num(rows.length)} قسيمة</span></div>
+    <div class="card-head"><h3>قسائم المرتب</h3>${countLine(list)}</div>
+    ${list.rows.length ? '' : `<div class="empty-note">${emptyNote(term)}</div>`}
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>الموظف</th><th>الإدارة</th><th>الأساسي</th><th>البدلات</th><th>الخصومات</th><th>الصافي</th><th>الحالة</th></tr></thead>
         <tbody>
-          ${rows
+          ${list.rows
             .map(
               (p) => `<tr>
                 <td class="cell-strong">${esc(p.employee_name)}</td>
@@ -329,23 +364,33 @@ export function payslipsPage({ user, rows, months, month, totals, flash }) {
         </tbody>
       </table>
     </div>
+    ${pager({ page: list.page, pages: list.pages, hrefFor: (n) => link({ page: n }) })}
   </div>`;
   return adminShell({ user, active: '/app/payslips', title: 'قسائم المرتب', subtitle: 'قسيمة كل موظف لكل شهر', body });
 }
 
-export function performancePage({ user, rows, avg, flash }) {
-  const body = `${flashBlock(flash)}
+export function performancePage({ user, rows, avg, term = '', page = 1, link, flash, error = '' }) {
+  const list = applyList({
+    rows,
+    term,
+    page,
+    perPage: 50,
+    cells: (p) => [p.employee_name, p.department, p.period, String(p.score), `${num(p.goals_met)} من 6`, p.reviewer, p.notes],
+  });
+  const body = `${flashBlock(flash, error)}
   <div class="kpi-grid">
-    ${kpi('متوسط التقييم', `${avg.avg} / 5`, `${num(avg.n)} تقييم مسجّل`, 'green')}
+    ${kpi('متوسط التقييم', `${avg.avg} / 5`, arCount(avg.n, 'تقييم واحد', 'تقييمين', 'تقييمات', 'تقييم'), 'green')}
     ${kpi('أعلى تقييم', rows[0] ? `${rows[0].score} / 5` : '—', rows[0] ? rows[0].employee_name : '')}
   </div>
+  ${searchBox({ action: '/app/performance', term, clearHref: link({ q: '' }) })}
   <div class="card" style="margin-top:16px">
-    <div class="card-head"><h3>تقييم الأداء</h3><span class="chip">${num(rows.length)} موظف</span></div>
+    <div class="card-head"><h3>تقييم الأداء</h3>${countLine(list)}</div>
+    ${list.rows.length ? '' : `<div class="empty-note">${emptyNote(term)}</div>`}
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>الموظف</th><th>الإدارة</th><th>الفترة</th><th>الدرجة</th><th>الأهداف المحققة</th><th>المدير</th><th>ملاحظات</th></tr></thead>
         <tbody>
-          ${rows
+          ${list.rows
             .map(
               (p) => `<tr>
                 <td class="cell-strong">${esc(p.employee_name)}</td>
@@ -361,19 +406,36 @@ export function performancePage({ user, rows, avg, flash }) {
         </tbody>
       </table>
     </div>
+    ${pager({ page: list.page, pages: list.pages, hrefFor: (n) => link({ page: n }) })}
   </div>`;
   return adminShell({ user, active: '/app/performance', title: 'الأداء', subtitle: 'تقييم الموظفين والأهداف', body });
 }
 
-export function recruitmentPage({ user, jobs, applicants, stages, flash }) {
-  const body = `${flashBlock(flash)}
+export function recruitmentPage({ user, jobs, applicants, stages, term = '', page = 1, link, flash, error = '' }) {
+  const jobList = applyList({
+    rows: jobs,
+    term,
+    page: 1,
+    perPage: 50,
+    cells: (j) => [j.title, j.department, num(j.openings), num(j.applicants), j.stage, arDate(j.posted_at)],
+  });
+  const applicantList = applyList({
+    rows: applicants,
+    term,
+    page,
+    perPage: 30,
+    cells: (a) => [a.name, a.job_title, a.stage, String(a.score)],
+  });
+  const body = `${flashBlock(flash, error)}
+  ${searchBox({ action: '/app/recruitment', term, clearHref: link({ q: '' }) })}
   <div class="card">
-    <div class="card-head"><h3>الوظائف المفتوحة</h3><span class="chip">${num(jobs.length)} وظيفة</span></div>
+    <div class="card-head"><h3>الوظائف المفتوحة</h3>${countLine(jobList)}</div>
+    ${jobList.rows.length ? '' : `<div class="empty-note">${emptyNote(term)}</div>`}
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>الوظيفة</th><th>الإدارة</th><th>عدد المطلوب</th><th>المتقدمون</th><th>المرحلة</th><th>تاريخ النشر</th></tr></thead>
         <tbody>
-          ${jobs
+          ${jobList.rows
             .map(
               (j) => `<tr>
                 <td class="cell-strong">${esc(j.title)}</td>
@@ -391,12 +453,13 @@ export function recruitmentPage({ user, jobs, applicants, stages, flash }) {
   </div>
   <div class="grid-2" style="margin-top:16px;align-items:start">
     <div class="card">
-      <div class="card-head"><h3>آخر المتقدمين</h3></div>
+      <div class="card-head"><h3>آخر المتقدمين</h3>${countLine(applicantList)}</div>
+      ${applicantList.rows.length ? '' : `<div class="empty-note">${emptyNote(term)}</div>`}
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>الاسم</th><th>الوظيفة</th><th>المرحلة</th></tr></thead>
           <tbody>
-            ${applicants
+            ${applicantList.rows
               .map(
                 (a) => `<tr>
                   <td class="cell-strong">${esc(a.name)}</td>
@@ -408,13 +471,14 @@ export function recruitmentPage({ user, jobs, applicants, stages, flash }) {
           </tbody>
         </table>
       </div>
+      ${pager({ page: applicantList.page, pages: applicantList.pages, hrefFor: (n) => link({ page: n }) })}
     </div>
     <div class="card">
       <div class="card-head"><h3>مراحل التوظيف</h3></div>
       ${stages
         .map(
           (s) => `<div class="activity-row"><span class="cell-icon">${I.recruit}</span>
-            <div><div class="cell-strong">${esc(s.stage)}</div><div class="cell-muted">${num(s.n)} متقدم</div></div></div>`
+            <div><div class="cell-strong">${esc(s.stage)}</div><div class="cell-muted">${arCount(s.n, 'متقدم واحد', 'متقدمين', 'متقدمين', 'متقدم')}</div></div></div>`
         )
         .join('')}
     </div>
@@ -425,7 +489,7 @@ export function recruitmentPage({ user, jobs, applicants, stages, flash }) {
 export function reportsPage({ user, kpis, series, departments, runs, stages, flash }) {
   const body = `${flashBlock(flash)}
   <div class="kpi-grid four">
-    ${kpi('الموظفون', num(kpis.employees), `${num(kpis.departments)} إدارة`)}
+    ${kpi('الموظفون', num(kpis.employees), arCount(kpis.departments, 'إدارة واحدة', 'إدارتين', 'إدارات', 'إدارة'))}
     ${kpi('حضور اليوم', num(kpis.presentToday), `${num(kpis.remoteToday)} عن بعد`, 'green')}
     ${kpi('صافي الشهر', money(kpis.netThisMonth), 'قسائم الشهر الماضي')}
     ${kpi('وظائف مفتوحة', num(kpis.openJobs), 'في مرحلة التوظيف')}
@@ -466,7 +530,7 @@ export function reportsPage({ user, kpis, series, departments, runs, stages, fla
       ${stages
         .map(
           (s) => `<div class="activity-row"><span class="cell-icon">${I.recruit}</span>
-            <div><div class="cell-strong">${esc(s.stage)}</div><div class="cell-muted">${num(s.n)} متقدم</div></div></div>`
+            <div><div class="cell-strong">${esc(s.stage)}</div><div class="cell-muted">${arCount(s.n, 'متقدم واحد', 'متقدمين', 'متقدمين', 'متقدم')}</div></div></div>`
         )
         .join('')}
     </div>
@@ -501,7 +565,7 @@ export function adminPage({ user, settings, kpis, users, flash }) {
                     <div class="u-name">${esc(u.name)}</div>
                     <div class="u-meta">${esc(u.job_title)} · <span dir="ltr">${esc(u.email)}</span></div>
                   </div>
-                  ${u.id === user.id ? '<span class="u-self">حسابك</span>' : `<form method="post" action="/app/admin/users" class="inline-form" onsubmit="return confirm('حذف هذا المستخدم؟');"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${u.id}" /><button class="btn btn-sm btn-ghost" type="submit">حذف</button></form>`}
+                  ${u.id === user.id ? '<span class="u-self">حسابك</span>' : `<form method="post" action="/app/admin/users" class="inline-form" onsubmit="return confirm('${esc(flashMsg(shellContext().lang, 'confirmUserDelete'))}');"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${u.id}" /><button class="btn btn-sm btn-ghost" type="submit">حذف</button></form>`}
                 </div>`
                 )
                 .join('')}

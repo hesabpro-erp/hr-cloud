@@ -197,6 +197,27 @@ const EN = {
   'أكثر من 250': 'More than 250', 'على النظام': 'On the system',
   'كل الأسعار بالجنيه المصري، وشاملة الدعم على الواتساب.': 'All prices in EGP, support on WhatsApp included.',
   'أسعار واضحة لكل حجم شركة': 'Clear pricing for every company size',
+  // lists: search, count lines, pager and empty states
+  'بحث': 'Search', 'مسح': 'Clear', 'السابق': 'Previous', 'التالي': 'Next',
+  'ابحث في كل الأعمدة — بالعربي أو الإنجليزي': 'Search every column — in Arabic or English',
+  'ابحث في كل الأعمدة': 'Search every column',
+  'مفيش صفوف مطابقة': 'No matching rows', 'طلبات الإجازة': 'Leave requests',
+  'اللغة': 'Language', 'تطبيق الموظف': 'Employee app',
+  // the four Arabic count forms, so a count line reads as English too
+  'موظف واحد': 'one employee', 'موظفين': 'employees',
+  'إدارة واحدة': 'one department', 'إدارتين': 'two departments', 'إدارات': 'departments',
+  'قسيمة واحدة': 'one payslip', 'قسيمتين': 'two payslips',
+  'تقييم واحد': 'one review', 'تقييمين': 'two reviews', 'تقييمات': 'reviews',
+  'متقدم واحد': 'one applicant', 'متقدمين': 'applicants',
+  'وظيفة واحدة': 'one role', 'وظيفتين': 'two roles', 'وظائف': 'roles',
+  'طلب واحد': 'one request', 'طلبين': 'two requests',
+  'يوم واحد': 'one day', 'يومين': 'two days',
+  'تسجيل واحد': 'one record', 'تسجيلين': 'two records', 'تسجيلات': 'records',
+  'يوم واحد حضور في آخر 30 يوم': 'day present in the last 30 days',
+  'يومين حضور في آخر 30 يوم': 'days present in the last 30 days',
+  'تعرف مين حاضر النهاردة، ومين في إجازة، ومين محتاج متابعة، من غير ما تسأل حد.':
+    'See who is in today, who is on leave and who needs a follow-up, without asking anyone.',
+  'عربي': 'عربي',
 };
 
 // Suffix forms the views append to numbers, so "6 طلبات إجازة" reads naturally.
@@ -242,6 +263,26 @@ const PATTERNS = [
   [/(\d{1,2}:\d{2})\s*م/g, '$1 PM'],
   [/([\d,]+)\s*ج(?![\u0600-\u06FF])/g, '$1 EGP'],
   [/^\s*شهر\s+/, ''],
+  // count lines and the empty-search sentence are built in JS from a number, so
+  // no word dictionary can reach them: they are translated as whole lines first.
+  [/^عرض ([\d,]+) من ([\d,]+)$/, 'Showing $1 of $2'],
+  [/^مفيش نتائج لـ (.+)$/, 'No matches for $1'],
+  [/^(\d+) أيام حضور في آخر 30 يوم$/, '$1 days present in the last 30 days'],
+  [/^(\d+) يوم حضور في آخر 30 يوم$/, '$1 days present in the last 30 days'],
+  [/^رصيد الإجازات (.+)$/, 'Leave balance $1'],
+  [/^([\d,]+) موظف$/, '$1 employees'],
+  [/^([\d,]+) تقييم$/, '$1 reviews'],
+  [
+    /^(?:(\d+) إدارات|إدارة واحدة|إدارتين)، وكل موظف له مدير مباشر وقسم وطريقة عمل \(من المكتب أو عن بعد\)\.$/,
+    (m, digits) => {
+      const head = digits
+        ? `${digits} departments`
+        : m.startsWith('إدارتين')
+          ? 'Two departments'
+          : 'One department';
+      return `${head}, and every employee has a line manager, a department and a work type (on-site or remote).`;
+    },
+  ],
 ];
 
 const DICT = { ...TERMS, ...EN, ...MORE };
@@ -287,7 +328,10 @@ export function translateText(text) {
 
 export function translateHtml(html) {
   let out = html.replace(/>([^<]+)</g, (m, inner) => `>${translateText(inner)}<`);
-  out = out.replace(/(placeholder|title|aria-label|alt|data-label|data-l|value)="([^"]*)"/g, (m, attr, val) =>
+  // Labels carry translation; a form field's value does not, because it holds what
+  // the reader typed or what the system stores, and rewriting it would change the
+  // search they ran or the record they are about to save.
+  out = out.replace(/(placeholder|title|aria-label|alt|data-label|data-l|content|data-tip)="([^"]*)"/g, (m, attr, val) =>
     HAS_AR.test(val) ? `${attr}="${translateText(val)}"` : m
   );
   return out;

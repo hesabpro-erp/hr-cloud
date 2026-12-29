@@ -242,3 +242,90 @@ table.data { width: 100%; }
 
 /* login side panel: figures sit on navy, so they must be white like their labels */
 .auth-side .stat-line b { color: #ffffff; }
+
+/* ---- lists: search, count line, pager ---------------------------------- */
+.list-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 0; }
+.list-tools .search-input {
+  flex: 1 1 240px;
+  min-width: 0;
+  border: 1px solid #d5dee8;
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+}
+.list-tools .search-input:focus { outline: 2px solid rgba(22, 163, 74, 0.32); outline-offset: 1px; border-color: var(--green); }
+.list-tools .btn { flex: 0 0 auto; }
+.empty-note { padding: 16px 4px 6px; color: var(--muted); font-size: 14px; }
+
+.pager { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 14px 2px 2px; }
+.page-step, .page-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #d5dee8;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.page-num { padding: 0 10px; }
+.page-step:hover, .page-num:hover { border-color: var(--green); color: var(--green-dark); }
+.page-num.is-current { background: var(--green); border-color: var(--green); color: #fff; }
+.page-step.is-off { opacity: 0.45; background: #f6f8fa; color: #94a3b8; }
+.page-gap { padding: 0 2px; color: var(--muted); }
+
+/* an action label never splits: «حذف» breaking into «حذ» and «ف» in a squeezed
+   cell is the same bug as a row that overflows, one letter at a time */
+.btn { white-space: nowrap; }
+.btn-sm { min-width: 64px; }
+table.data .inline-form { display: inline-flex; gap: 6px; flex-wrap: nowrap; flex: 0 0 auto; }
+@media (max-width: 700px) {
+  table.data td .btn, table.data td .inline-form { flex: 0 0 auto; }
+  table.data td:last-child { flex-wrap: wrap; }
+}
+
+/* the console header keeps its language switch at every width; guards.css hides
+   a .topbar .lang-pill on small screens, so this rule names it more precisely */
+.topbar { flex-wrap: wrap; }
+.topbar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.topbar .topbar-actions .lang-pill { display: inline-flex; }
+.lang-pill .lang-opt { color: #334155; text-decoration: none; font-weight: 600; }
+.lang-pill .lang-opt.is-on { color: var(--green-dark); font-weight: 800; }
+.lang-pill .lang-sep { color: #94a3b8; }
+.m-head .lang-pill {
+  margin: 10px auto 0;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #e7f5ec;
+}
+.m-head .lang-pill .lang-opt { color: #e7f5ec; }
+.m-head .lang-pill .lang-opt.is-on { color: #ffffff; }
+.m-head .lang-pill .lang-sep { color: rgba(255, 255, 255, 0.5); }
+.m-head .lang-pill .globe { color: #b7e6c8; }
+@media (max-width: 520px) {
+  /* the search takes its own line so the buttons never split around it */
+  .list-tools .search-input { flex: 1 1 100%; }
+  .list-tools .btn { flex: 1 1 auto; }
+  .list-tools .btn + .btn { flex: 0 0 auto; }
+}
+@media (max-width: 480px) {
+  .topbar .topbar-actions .lang-pill { display: inline-flex; padding: 4px 10px; font-size: 12.5px; }
+  .topbar-actions { gap: 6px; }
+}
+
+/* stacked rows: the 76px last column is for an action button beside a desktop
+   row. Stacked, it squeezed a status or a date into a 76px card and split its
+   label off its value, so every cell takes the full row. This sits after the
+   76px rule on purpose: same specificity, later wins. */
+@media (max-width: 700px) {
+  table.data td:last-child, table.data th:last-child { width: auto; }
+}
