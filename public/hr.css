@@ -239,3 +239,6 @@ table.data { width: 100%; }
 .m-main { flex: 1 1 auto; min-width: 0; }
 .mini-date { color: #64748b; font-size: 12.5px; white-space: nowrap; }
 .mini-row .badge, .mini-row .chip, .mini-row .pill { flex: 0 0 auto; }
+
+/* login side panel: figures sit on navy, so they must be white like their labels */
+.auth-side .stat-line b { color: #ffffff; }
