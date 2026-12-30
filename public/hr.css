@@ -329,3 +329,31 @@ table.data .inline-form { display: inline-flex; gap: 6px; flex-wrap: nowrap; fle
 @media (max-width: 700px) {
   table.data td:last-child, table.data th:last-child { width: auto; }
 }
+
+/* layout-fix: stacked tables fit their card and collapse at tablet width */
+@media (max-width: 900px) {
+  .table-wrap { overflow: visible; }
+  table.data { min-width: 0; }
+  table.data thead { display: none; }
+  table.data tbody tr { display: block;
+    border: 1px solid #e6ecf3;
+    border-radius: 12px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    background: #fff; }
+  table.data td { display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border: 0;
+    padding: 6px 0;
+    white-space: normal;
+    text-align: end; }
+  table.data td::before { content: attr(data-l);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    flex: 0 0 auto; }
+  table.data td:empty { display: none; }
+  table.data tbody tr { width: auto; }
+}

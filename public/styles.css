@@ -1750,3 +1750,14 @@ table.data tbody tr:hover {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* layout-fix: desktop tables fit their card instead of scrolling inside it */
+@media (min-width: 901px) {
+  .table-wrap table, .table-wrap table.data, .table-wrap table.table, .table-wrap .data { min-width: 0; width: 100%; }
+  .table-wrap table th, .table-wrap table td,
+  .table-wrap table.data th, .table-wrap table.data td,
+  .table-wrap table.table th, .table-wrap table.table td { white-space: normal; }
+  .table-wrap th.money, .table-wrap td.money, .table-wrap .money, .table-wrap .nowrap,
+  .table-wrap table.data th.money, .table-wrap table.data td.money { white-space: nowrap; }
+  .table-wrap .cell-strong, .table-wrap table.data .cell-strong { min-width: 0; }
+}
